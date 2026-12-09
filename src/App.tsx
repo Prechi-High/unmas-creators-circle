@@ -39,9 +39,6 @@ type Creator = {
 function formatNumber(n: number) {
   return new Intl.NumberFormat("en-NG").format(n);
 }
-function slugify(text: string) {
-  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-}
 function AppShell({ children }: { children: React.ReactNode }) {
   return <div className="app">{children}</div>;
 }
@@ -110,11 +107,11 @@ function Login() {
     setLoading(false); if(error) return setError(error.message); nav("/dashboard");
   }
   return <AuthLayout title="Welcome back" subtitle="See how your Circle is growing.">
-    <form className="form">
+    <form className="form" onSubmit={submit}>
       <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
       <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Your password" required />
       {error && <div className="error">{error}</div>}
-      <button className="button button-primary button-block" type="button" onClick={submit} disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
+      <button className="button button-primary button-block" type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
       <p className="form-footer">New here? <Link to="/signup">Create a Circle</Link></p>
     </form>
   </AuthLayout>;
