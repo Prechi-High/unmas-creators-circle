@@ -94,7 +94,7 @@ function Signup() {
   const nav = useNavigate();
   const [form,setForm]=useState({
     name:"", handle:"", source:"tiktok" as "tiktok"|"instagram"|"both",
-    tiktokFollowers:"", instagramFollowers:"", notificationEmail:"", password:""
+    tiktokFollowers:"", instagramFollowers:"", password:""
   });
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
   if (!supabaseConfigured) return <SetupNotice />;
@@ -115,7 +115,6 @@ function Signup() {
         audience_source: form.source,
         tiktok_followers: Math.max(0, Number(form.tiktokFollowers || 0)),
         instagram_followers: Math.max(0, Number(form.instagramFollowers || 0)),
-        notification_email: form.notificationEmail.trim(),
         password: form.password,
       });
       await supabase!.auth.setSession({
@@ -151,8 +150,6 @@ function Signup() {
         <span>audience followers selected</span>
         <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the selected audience).</small>
       </div>
-      <Field label="Private notification email (optional)" type="email" value={form.notificationEmail} onChange={v=>setForm({...form,notificationEmail:v})} placeholder="you@example.com" />
-      <p className="form-hint">This email is used only for your private Circle notifications. It is not shown on the public Circle.</p>
       <Field label="Password" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="At least 6 characters" required />
       {error && <div className="error">{error}</div>}
       <button className="button button-primary button-block" disabled={loading}>{loading ? "Creating…" : "Create my Circle"}</button>
