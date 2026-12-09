@@ -131,20 +131,7 @@ function PublicCircle() {
   if(loading) return <Centered>Loading Circle…</Centered>;
   if(error || !circle) return <Centered><h2>Circle not found</h2><p>The link may be incorrect or the Circle is not live yet.</p><Link to="/" className="button button-dark">Back home</Link></Centered>;
   const target=Math.max(circle.target_count,1); const progress=Math.min(100,Math.round((circle.member_count/target)*100));
-  async function join(e:React.FormEvent){e.preventDefault();setSending(true);setError(""); const {data,error}=await supabase!.rpc("join_circle",{p_slug:slug,p_full_name:form.name,p_email:form.email,p_whatsapp:form.whatsapp||null,p_interests:form.interests,p_primary_goal:form.goal||null}); setSending(false); if(error){setError(error.message);return;} const row=data?.[0]; setAlready(Boolean(row?.already_joined)); setSubmitted(true);
-    if (!row?.already_joined) {
-      void fetch("/api/send-circle-welcome", {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({
-          email: form.email.trim(),
-          fullName: form.name.trim(),
-          creatorName: circle.creator_name,
-          circleSlug: circle.circle_slug,
-          memberCount: Number(row?.member_count || circle.member_count + 1)
-        })
-      }).catch(() => undefined);
-    }}
+  async function join(e:React.FormEvent){e.preventDefault();setSending(true);setError(""); const {data,error}=await supabase!.rpc("join_circle",{p_slug:slug,p_full_name:form.name,p_email:form.email,p_whatsapp:form.whatsapp||null,p_interests:form.interests,p_primary_goal:form.goal||null}); setSending(false); if(error){setError(error.message);return;} const row=data?.[0]; setAlready(Boolean(row?.already_joined)); setSubmitted(true);}
   return <AppShell><main className="public-page">
     <div className="public-nav container"><Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><span className="secure-pill">● Unmask Circle</span></div>
     <section className="circle-hero container">
