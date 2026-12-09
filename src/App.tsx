@@ -42,6 +42,24 @@ type Creator = {
 function formatNumber(n: number) {
   return new Intl.NumberFormat("en-NG").format(n);
 }
+const PUBLIC_CIRCLE_ORIGIN = "https://circle.unmaskers.live";
+const CREATOR_AUTH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-auth";
+
+async function creatorApi(action: string, body?: unknown) {
+  const headers: Record<string,string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const { data: sessionData } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+  if (sessionData.session?.access_token) headers.Authorization = `Bearer ${sessionData.session.access_token}`;
+  const response = await fetch(`${CREATOR_AUTH_URL}?action=${encodeURIComponent(action)}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+
 function AppShell({ children }: { children: React.ReactNode }) {
   return <div className="app">{children}</div>;
 }
