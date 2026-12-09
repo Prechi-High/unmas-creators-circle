@@ -23,6 +23,7 @@ type Circle = {
   member_count: number;
 };
 
+type SocialAccount = { platform: string; followers: number };
 type Creator = {
   id: string;
   creator_name: string;
@@ -31,9 +32,10 @@ type Creator = {
   follower_count: number;
   target_count: number;
   target_rate: number;
-  audience_source: "tiktok" | "instagram" | "both";
+  audience_source: "tiktok" | "instagram" | "both" | "custom";
   tiktok_followers: number;
   instagram_followers: number;
+  social_accounts: SocialAccount[];
   email_notifications_enabled: boolean;
   notification_frequency: "per_registration" | "daily" | "off";
   notification_time: string;
@@ -93,98 +95,117 @@ function Landing() {
 function Signup() {
   const nav = useNavigate();
   const [form,setForm]=useState({
-    name:"", handle:"", source:"tiktok" as "tiktok"|"instagram"|"both",
-    tiktokFollowers:"", instagramFollowers:"", password:""
+    name:"",
+    handle:"",
+    email:"",
+    password:"",
+    socialAccounts:[{platform:"TikTok",followers:""}],
   });
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
+
   if (!supabaseConfigured) return <SetupNotice />;
 
-  const totalFollowers =
-    form.source === "tiktok" ? Number(form.tiktokFollowers || 0) :
-    form.source === "instagram" ? Number(form.instagramFollowers || 0) :
-    Number(form.tiktokFollowers || 0) + Number(form.instagramFollowers || 0);
-  const suggestedTarget = Math.ceil(totalFollowers * 0.03);
+  const totalFollowers=form.socialAccounts.reduce((sum,a)=>sum+Math.max(0,Number(a.followers||0)),0);
+  const suggestedTarget=Math.ceil(totalFollowers*0.03);
+  const platformOptions=["TikTok","Instagram","YouTube","X","Snapchat","Facebook","Threads","Custom"];
 
-  async function submit(e: React.FormEvent) {
+  function updateSocial(index:number, patch:Partial<{platform:string;followers:string}>) {
+    setForm(prev=>({...prev,socialAccounts:prev.socialAccounts.map((item,i)=>i===index?{...item,...patch}:item)}));
+  }
+  function addSocial() {
+    setForm(prev=>({...prev,socialAccounts:[...prev.socialAccounts,{platform:"Instagram",followers:""}]}));
+  }
+  function removeSocial(index:number) {
+    setForm(prev=>({...prev,socialAccounts:prev.socialAccounts.filter((_,i)=>i!==index)}));
+  }
+
+  async function submit(e:React.FormEvent) {
     e.preventDefault(); setError(""); setLoading(true);
     try {
-      const data = await creatorApi("signup", {
-        creator_name: form.name.trim(),
-        handle: form.handle.trim(),
-        login_handle: form.handle.trim(),
-        audience_source: form.source,
-        tiktok_followers: Math.max(0, Number(form.tiktokFollowers || 0)),
-        instagram_followers: Math.max(0, Number(form.instagramFollowers || 0)),
-        password: form.password,
+      const accounts=form.socialAccounts.map(a=>({
+        platform:a.platform.trim() || "Custom",
+        followers:Math.max(0,Number(a.followers||0))
+      })).filter(a=>a.platform);
+      const data=await creatorApi("signup",{
+        creator_name:form.name.trim(),
+        handle:form.handle.trim(),
+        email:form.email.trim(),
+        password:form.password,
+        social_accounts:accounts,
       });
       await supabase!.auth.setSession({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
+        access_token:data.session.access_token,
+        refresh_token:data.session.refresh_token,
       });
       nav("/dashboard");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create your Circle.");
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Could not create your Circle.");
     } finally {
       setLoading(false);
     }
   }
 
-  return <AuthLayout title="Create your Circle" subtitle="Set up your Circle, choose which audience you're building for, and start growing it before launch.">
+  return <AuthLayout title="Create your Circle" subtitle="Set up your Circle with the social audiences you actually want to build from.">
     <form className="form" onSubmit={submit}>
       <Field label="Creator name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Your name or creator name" required />
-      <Field label="Circle / social handle" value={form.handle} onChange={v=>setForm({...form,handle:v})} placeholder="@yourhandle" required />
-      <label className="field">
-        <span>Which audience are you building for?</span>
-        <select value={form.source} onChange={e=>setForm({...form,source:e.target.value as typeof form.source})}>
-          <option value="tiktok">TikTok</option>
-          <option value="instagram">Instagram</option>
-          <option value="both">TikTok + Instagram</option>
-        </select>
-      </label>
-      {(form.source==="tiktok" || form.source==="both") &&
-        <Field label="TikTok followers" type="number" min="0" value={form.tiktokFollowers} onChange={v=>setForm({...form,tiktokFollowers:v})} placeholder="25000" required={form.source==="tiktok"} />}
-      {(form.source==="instagram" || form.source==="both") &&
-        <Field label="Instagram followers" type="number" min="0" value={form.instagramFollowers} onChange={v=>setForm({...form,instagramFollowers:v})} placeholder="18000" required={form.source==="instagram"} />}
-      <div className="target-preview">
-        <strong>{formatNumber(totalFollowers)}</strong>
-        <span>audience followers selected</span>
-        <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the selected audience).</small>
+      <Field label="Circle / social handle" value={form.handle} onChange={v=>setForm({...form,handle:v})} placeholder="@yourhandle" />
+      <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
+      <div className="social-builder">
+        <div className="social-builder-head">
+          <div><strong>Your social audiences</strong><span>Add every platform you want your Circle target to consider.</span></div>
+          <button type="button" className="outline-button button-small" onClick={addSocial}>+ Add social</button>
+        </div>
+        {form.socialAccounts.map((account,index)=><div className="social-row" key={index}>
+          <select value={account.platform} onChange={e=>updateSocial(index,{platform:e.target.value})}>
+            {platformOptions.map(option=><option key={option} value={option}>{option}</option>)}
+          </select>
+          {account.platform==="Custom" && <input value={account.platform==="Custom" ? "" : ""} onChange={()=>{}} placeholder="Custom social name" aria-label="Custom social name" />}
+          <input type="number" min="0" value={account.followers} onChange={e=>updateSocial(index,{followers:e.target.value})} placeholder="Followers" />
+          {form.socialAccounts.length>1 && <button type="button" className="remove-social" onClick={()=>removeSocial(index)} aria-label="Remove social">×</button>}
+        </div>)}
+        <div className="target-preview">
+          <strong>{formatNumber(totalFollowers)}</strong>
+          <span>followers across selected social accounts</span>
+          <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the combined audience).</small>
+        </div>
       </div>
       <Field label="Password" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="At least 6 characters" required />
       {error && <div className="error">{error}</div>}
-      <button className="button button-primary button-block" disabled={loading}>{loading ? "Creating…" : "Create my Circle"}</button>
+      <button className="button button-primary button-block" disabled={loading}>{loading?"Creating…":"Create my Circle"}</button>
     </form>
   </AuthLayout>;
 }
 
 function Login() {
   const nav=useNavigate();
-  const [handle,setHandle]=useState("");
+  const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
   if (!supabaseConfigured) return <SetupNotice />;
-  async function submit(e: React.FormEvent) {
+
+  async function submit(e:React.FormEvent) {
     e.preventDefault(); setLoading(true); setError("");
     try {
-      const data=await creatorApi("login",{login_handle:handle.trim(),password});
+      const data=await creatorApi("login",{email:email.trim(),password});
       await supabase!.auth.setSession({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
+        access_token:data.session.access_token,
+        refresh_token:data.session.refresh_token,
       });
       nav("/dashboard");
     } catch(err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
+      setError(err instanceof Error?err.message:"Could not sign in.");
     } finally {
       setLoading(false);
     }
   }
-  return <AuthLayout title="Welcome back" subtitle="Use your Circle handle and password. No email confirmation is required.">
+
+  return <AuthLayout title="Welcome back" subtitle="Sign in with the email you used to create your Circle.">
     <form className="form" onSubmit={submit}>
-      <Field label="Circle handle" value={handle} onChange={setHandle} placeholder="@yourhandle" required />
+      <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
       <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Your password" required />
       {error && <div className="error">{error}</div>}
-      <button className="button button-primary button-block" type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
+      <button className="button button-primary button-block" type="submit" disabled={loading}>{loading?"Signing in…":"Sign in"}</button>
       <p className="form-footer">New here? <Link to="/signup">Create a Circle</Link></p>
     </form>
   </AuthLayout>;
@@ -223,7 +244,7 @@ function PublicCircle() {
         {!submitted ? <><div className="eyebrow">JOIN THE CIRCLE</div><h2>Save your place.</h2><p>It takes less than a minute.</p><form className="form" onSubmit={join}>
           <Field label="Your name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Full name" required />
           <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
-          <Field label="WhatsApp number" value={form.whatsapp} onChange={v=>setForm({...form,whatsapp:v})} placeholder="+234…" />
+          <Field label="WhatsApp / phone number (optional)" value={form.whatsapp} onChange={v=>setForm({...form,whatsapp:v})} placeholder="+234…" />
           <label className="field"><span>What are you hoping to get from Unmask?</span><div className="chips">{INTERESTS.map(i=><button key={i} type="button" className={form.interests.includes(i)?"chip selected":"chip"} onClick={()=>setForm({...form,interests:form.interests.includes(i)?form.interests.filter(x=>x!==i):[...form.interests,i]})}>{i}</button>)}</div></label>
           <Field label="Anything else you hope your Circle helps you do? (optional)" value={form.goal} onChange={v=>setForm({...form,goal:v})} placeholder="Tell us in a few words…" textarea />
           {error&&<div className="error">{error}</div>}
@@ -259,13 +280,13 @@ function Dashboard() {
     <section className="container dash-hero"><div><div className="eyebrow">YOUR CIRCLE</div><h1>{creator.creator_name}</h1><p>{creator.handle || "Build your community before launch."}</p></div><div className="share-box"><span>Your Circle link</span><code>{PUBLIC_CIRCLE_ORIGIN}/circle/{creator.circle_slug}</code><button onClick={()=>navigator.clipboard.writeText(PUBLIC_CIRCLE_ORIGIN+"/circle/"+creator.circle_slug)} className="button button-primary button-small">Copy link</button></div></section>
     <section className="container dash-grid">
       <div className="metric-card dark"><span className="metric-label">MEMBERS</span><strong>{formatNumber(members.length)}</strong><p>people waiting in your Circle</p></div>
-      <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of {creator.audience_source === "both" ? "TikTok + Instagram" : creator.audience_source === "instagram" ? "Instagram" : "TikTok"} audience ({formatNumber(creator.follower_count)})</p></div>
+      <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your social audience"} ({formatNumber(creator.follower_count)})</p></div>
       <div className="metric-card"><span className="metric-label">PROGRESS</span><strong>{progress}%</strong><p>{formatNumber(Math.max(creator.target_count-members.length,0))} to go</p></div>
     </section>
     <section className="container dash-grid-main">
       <div className="panel">
         <div className="panel-head"><div><span className="story-label">GROWTH</span><h2>You're building.</h2></div><strong>{members.length} / {creator.target_count}</strong></div>
-        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>3% of {creator.audience_source === "both" ? "TikTok + Instagram" : creator.audience_source === "instagram" ? "Instagram" : "TikTok"}</span></div></div>
+        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>3% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your audience"}</span></div></div>
         <div className="target-editor"><label className="field compact"><span>Circle target</span><input value={target} onChange={e=>setTarget(e.target.value)} type="number" min="1" /></label><button className="button button-dark" onClick={saveSettings} disabled={saving}>{saving?"Saving…":"Save target"}</button></div>
       </div>
       <div className="panel">
