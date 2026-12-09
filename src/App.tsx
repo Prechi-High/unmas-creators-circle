@@ -1,0 +1,234 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { supabase, supabaseConfigured } from "./lib/supabase";
+import logo from "./assets/unmask-logo.svg";
+
+const INTERESTS = [
+  "Track my routine",
+  "Discover products",
+  "Learn from creators",
+  "Join a community",
+  "Share my experiences",
+  "Discover brands",
+];
+
+type Circle = {
+  creator_id: string;
+  creator_name: string;
+  handle: string | null;
+  bio: string | null;
+  circle_slug: string;
+  follower_count: number;
+  target_count: number;
+  member_count: number;
+};
+
+type Creator = {
+  id: string;
+  creator_name: string;
+  handle: string | null;
+  circle_slug: string;
+  follower_count: number;
+  target_count: number;
+  target_rate: number;
+  email_notifications_enabled: boolean;
+  notification_frequency: "per_registration" | "daily" | "off";
+  notification_time: string;
+};
+
+function formatNumber(n: number) {
+  return new Intl.NumberFormat("en-NG").format(n);
+}
+function slugify(text: string) {
+  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+function AppShell({ children }: { children: React.ReactNode }) {
+  return <div className="app">{children}</div>;
+}
+
+function Landing() {
+  return <AppShell><main className="landing">
+    <nav className="nav container">
+      <Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link>
+      <div className="nav-actions"><Link className="nav-link" to="/login">Creator login</Link><Link className="button button-dark button-small" to="/signup">Create your Circle</Link></div>
+    </nav>
+    <section className="hero container">
+      <div className="eyebrow">UNMASK • FOUNDING CREATOR TOOL</div>
+      <h1>Build your Circle <span>before launch.</span></h1>
+      <p className="hero-copy">Give your audience a place to join you early, learn what they want from Unmask, and arrive ready when your Circle opens.</p>
+      <div className="hero-actions"><Link className="button button-primary" to="/signup">Create my Circle <span>→</span></Link><Link className="text-link" to="/login">Already have a Circle? Sign in</Link></div>
+      <div className="hero-card">
+        <div><div className="stat-kicker">SAMPLE CIRCLE</div><h3>Amara's Circle</h3><p>People joining early • 214</p></div>
+        <div className="hero-progress"><div className="progress-track"><div className="progress-fill" style={{width:"71%"}} /></div><strong>71%</strong><span>of 300 target</span></div>
+      </div>
+    </section>
+    <section className="container value-grid">
+      {[
+        ["One simple link","Share your Circle anywhere. Every registration is automatically connected to you."],
+        ["Know your audience","See what people are hoping to get from Unmask before you launch."],
+        ["Keep the momentum","Get a clear target, progress view and optional email updates as your Circle grows."]
+      ].map(([title,body])=><article className="value-card" key={title}><div className="mini-dot" /><h3>{title}</h3><p>{body}</p></article>)}
+    </section>
+  </main></AppShell>;
+}
+
+function Signup() {
+  const nav = useNavigate();
+  const [form,setForm]=useState({name:"",handle:"",followers:"",email:"",password:""});
+  const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
+  if (!supabaseConfigured) return <SetupNotice />;
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setLoading(true);
+    const followers = Math.max(0, Number(form.followers || 0));
+    const { error } = await supabase!.auth.signUp({
+      email: form.email.trim(), password: form.password,
+      options:{data:{creator_name:form.name.trim(),handle:form.handle.trim(),follower_count:followers}}
+    });
+    setLoading(false);
+    if (error) return setError(error.message);
+    nav("/dashboard");
+  }
+  return <AuthLayout title="Create your Circle" subtitle="Set up the small space you'll use to grow your community before launch.">
+    <form className="form" onSubmit={submit}>
+      <Field label="Creator name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Your name or creator name" required />
+      <Field label="Social handle" value={form.handle} onChange={v=>setForm({...form,handle:v})} placeholder="@yourhandle" />
+      <Field label="Current follower count" type="number" min="0" value={form.followers} onChange={v=>setForm({...form,followers:v})} placeholder="25000" required />
+      <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
+      <Field label="Password" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="At least 6 characters" required />
+      {error && <div className="error">{error}</div>}
+      <button className="button button-primary button-block" disabled={loading}>{loading ? "Creating…" : "Create my Circle"}</button>
+    </form>
+  </AuthLayout>;
+}
+
+function Login() {
+  const nav=useNavigate(); const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
+  if (!supabaseConfigured) return <SetupNotice />;
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setLoading(true); setError("");
+    const {error}=await supabase!.auth.signInWithPassword({email:email.trim(),password});
+    setLoading(false); if(error) return setError(error.message); nav("/dashboard");
+  }
+  return <AuthLayout title="Welcome back" subtitle="See how your Circle is growing.">
+    <form className="form">
+      <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
+      <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Your password" required />
+      {error && <div className="error">{error}</div>}
+      <button className="button button-primary button-block" type="button" onClick={submit} disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
+      <p className="form-footer">New here? <Link to="/signup">Create a Circle</Link></p>
+    </form>
+  </AuthLayout>;
+}
+
+function AuthLayout({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}) {
+  return <AppShell><div className="auth-wrap"><Link to="/" className="brand auth-brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><div className="auth-card"><div className="eyebrow">UNMASK CREATOR CIRCLE</div><h1>{title}</h1><p>{subtitle}</p>{children}</div></div></AppShell>;
+}
+
+function SetupNotice(){return <AuthLayout title="Almost ready" subtitle="The creator circle is built, but the Supabase environment variables still need to be added to this deployment."><div className="setup-box"><strong>Required:</strong><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><span>Those values will be connected during deployment.</span></div></AuthLayout>}
+
+function PublicCircle() {
+  const {slug=""}=useParams(); const [circle,setCircle]=useState<Circle|null>(null); const [loading,setLoading]=useState(true); const [error,setError]=useState("");
+  const [form,setForm]=useState({name:"",email:"",whatsapp:"",interests:[] as string[],goal:"",why:""});
+  const [submitted,setSubmitted]=useState(false); const [already,setAlready]=useState(false); const [sending,setSending]=useState(false);
+  useEffect(()=>{let alive=true; (async()=>{if(!supabase) return; const {data,error}=await supabase.rpc("get_public_circle",{p_slug:slug}); if(!alive) return; if(error) setError(error.message); else setCircle(data?.[0]||null); setLoading(false);})(); return()=>{alive=false}},[slug]);
+  if(loading) return <Centered>Loading Circle…</Centered>;
+  if(error || !circle) return <Centered><h2>Circle not found</h2><p>The link may be incorrect or the Circle is not live yet.</p><Link to="/" className="button button-dark">Back home</Link></Centered>;
+  const target=Math.max(circle.target_count,1); const progress=Math.min(100,Math.round((circle.member_count/target)*100));
+  async function join(e:React.FormEvent){e.preventDefault();setSending(true);setError(""); const {data,error}=await supabase!.rpc("join_circle",{p_slug:slug,p_full_name:form.name,p_email:form.email,p_whatsapp:form.whatsapp||null,p_interests:form.interests,p_primary_goal:form.goal||null}); setSending(false); if(error){setError(error.message);return;} const row=data?.[0]; setAlready(Boolean(row?.already_joined)); setSubmitted(true);}
+  return <AppShell><main className="public-page">
+    <div className="public-nav container"><Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><span className="secure-pill">● Unmask Circle</span></div>
+    <section className="circle-hero container">
+      <div className="circle-mark"><img src={logo} alt="" /></div>
+      <div className="eyebrow">YOU'RE JOINING</div><h1>{circle.creator_name}'s Circle</h1>
+      {circle.handle && <p className="handle">{circle.handle}</p>}
+      <p className="circle-copy">A space for people who want to follow {circle.creator_name}, share experiences and be among the first inside their Unmask community.</p>
+      <div className="member-pill"><strong>{formatNumber(circle.member_count)}</strong> people are already waiting</div>
+    </section>
+    <section className="container public-grid">
+      <div className="public-story">
+        <div className="story-card"><span className="story-label">WHY JOIN?</span><h2>Come in early.</h2><p>You're not signing up for a generic mailing list. You're joining {circle.creator_name}'s Circle on Unmask.</p><div className="public-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div><strong>{progress}%</strong><span>of Circle target</span></div></div></div>
+        <div className="story-card soft"><span className="story-label">WHAT TO EXPECT</span><p>Learn what Unmask is building, share what you want from your Circle, and get notified when it's time to step inside.</p></div>
+      </div>
+      <div className="join-card">
+        {!submitted ? <><div className="eyebrow">JOIN THE CIRCLE</div><h2>Save your place.</h2><p>It takes less than a minute.</p><form className="form" onSubmit={join}>
+          <Field label="Your name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Full name" required />
+          <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
+          <Field label="WhatsApp number" value={form.whatsapp} onChange={v=>setForm({...form,whatsapp:v})} placeholder="+234…" />
+          <label className="field"><span>What are you hoping to get from Unmask?</span><div className="chips">{INTERESTS.map(i=><button key={i} type="button" className={form.interests.includes(i)?"chip selected":"chip"} onClick={()=>setForm({...form,interests:form.interests.includes(i)?form.interests.filter(x=>x!==i):[...form.interests,i]})}>{i}</button>)}</div></label>
+          <Field label="Anything else you hope your Circle helps you do? (optional)" value={form.goal} onChange={v=>setForm({...form,goal:v})} placeholder="Tell us in a few words…" textarea />
+          {error&&<div className="error">{error}</div>}
+          <button className="button button-primary button-block" disabled={sending}>{sending?"Joining…":"Join the Circle"}</button>
+          <small className="fine-print">By joining, you agree to receive occasional updates from Unmask about your Circle and the launch.</small>
+        </form></> : <div className="success">
+          <div className="success-icon">✓</div><div className="eyebrow">YOU'RE IN</div><h2>{already?"You're already on the list.":"Welcome to the Circle."}</h2><p>{already?"We found your email on this Circle already. You're still counted and we'll keep you updated.":"We've got your details. You'll receive a confirmation from Unmask, and we'll keep you posted as the Circle gets closer to launch."}</p><div className="success-card"><strong>{formatNumber(circle.member_count + (already?0:1))}</strong><span>people waiting with you</span></div><Link className="button button-dark button-block" to="/">Learn more about Unmask</Link>
+        </div>}
+      </div>
+    </section>
+  </main></AppShell>;
+}
+
+function Protected({children}:{children:React.ReactNode}) {
+  const [ready,setReady]=useState(false); const [session,setSession]=useState<any>(null);
+  useEffect(()=>{if(!supabase){setReady(true);return;} supabase.auth.getSession().then(({data})=>{setSession(data.session);setReady(true)}); const {data}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return()=>data.subscription.unsubscribe()},[]);
+  if(!supabaseConfigured) return <SetupNotice />; if(!ready) return <Centered>Loading your dashboard…</Centered>; if(!session) return <Navigate to="/login" replace />; return <>{children}</>;
+}
+
+function Dashboard() {
+  const nav=useNavigate(); const [creator,setCreator]=useState<Creator|null>(null); const [members,setMembers]=useState<any[]>([]); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [message,setMessage]=useState(""); const [target,setTarget]=useState("");
+  async function load(){const {data:{user}}=await supabase!.auth.getUser(); if(!user){nav("/login");return;} const {data,error}=await supabase!.from("creators").select("*").eq("id",user.id).single(); if(error){setMessage(error.message);setLoading(false);return;} const {data:ms}=await supabase!.from("circle_members").select("*").eq("creator_id",user.id).order("created_at",{ascending:false}).limit(100); setCreator(data); setTarget(String(data.target_count)); setMembers(ms||[]); setLoading(false);}
+  useEffect(()=>{load()},[]);
+  const progress=useMemo(()=>creator?Math.min(100,Math.round((members.length/Math.max(1,creator.target_count))*100)):0,[creator,members.length]);
+  const interestCounts=useMemo(()=>{const map=new Map<string,number>(); members.forEach(m=>(m.interests||[]).forEach((i:string)=>map.set(i,(map.get(i)||0)+1))); return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)},[members]);
+  async function signOut(){await supabase!.auth.signOut();nav("/");}
+  async function saveSettings(){if(!creator) return;setSaving(true); const next=Math.max(1,Number(target||0)); const {data,error}=await supabase!.from("creators").update({target_count:next}).eq("id",creator.id).select("*").single();setSaving(false);if(error)setMessage(error.message);else{setCreator(data);setMessage("Target updated.");}}
+  async function updateNotify(v:Partial<Creator>){if(!creator)return; const {data,error}=await supabase!.from("creators").update(v).eq("id",creator.id).select("*").single();if(error)setMessage(error.message);else setCreator(data);}
+  if(loading)return <Centered>Loading your Circle…</Centered>;
+  if(!creator)return <Centered><h2>Circle setup incomplete</h2><p>{message}</p></Centered>;
+  return <AppShell><main className="dashboard-page">
+    <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><div className="dash-actions"><Link to={`/circle/${creator.circle_slug}`} target="_blank" className="outline-button">View public Circle ↗</Link><button className="ghost-button" onClick={signOut}>Sign out</button></div></header>
+    <section className="container dash-hero"><div><div className="eyebrow">YOUR CIRCLE</div><h1>{creator.creator_name}</h1><p>{creator.handle || "Build your community before launch."}</p></div><div className="share-box"><span>Your Circle link</span><code>{window.location.origin}/circle/{creator.circle_slug}</code><button onClick={()=>navigator.clipboard.writeText(window.location.origin+"/circle/"+creator.circle_slug)} className="button button-primary button-small">Copy link</button></div></section>
+    <section className="container dash-grid">
+      <div className="metric-card dark"><span className="metric-label">MEMBERS</span><strong>{formatNumber(members.length)}</strong><p>people waiting in your Circle</p></div>
+      <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of your follower count</p></div>
+      <div className="metric-card"><span className="metric-label">PROGRESS</span><strong>{progress}%</strong><p>{formatNumber(Math.max(creator.target_count-members.length,0))} to go</p></div>
+    </section>
+    <section className="container dash-grid-main">
+      <div className="panel">
+        <div className="panel-head"><div><span className="story-label">GROWTH</span><h2>You're building.</h2></div><strong>{members.length} / {creator.target_count}</strong></div>
+        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>Suggested rate: 3%</span></div></div>
+        <div className="target-editor"><label className="field compact"><span>Circle target</span><input value={target} onChange={e=>setTarget(e.target.value)} type="number" min="1" /></label><button className="button button-dark" onClick={saveSettings} disabled={saving}>{saving?"Saving…":"Save target"}</button></div>
+      </div>
+      <div className="panel">
+        <div className="panel-head"><div><span className="story-label">AUDIENCE INSIGHT</span><h2>What they want.</h2></div></div>
+        {interestCounts.length===0?<p className="empty">No member insights yet. Share your Circle to start collecting them.</p>:<div className="interest-list">{interestCounts.map(([label,count])=><div className="interest-row" key={label}><span>{label}</span><strong>{count}</strong></div>)}</div>}
+      </div>
+    </section>
+    <section className="container dash-lower">
+      <div className="panel members-panel"><div className="panel-head"><div><span className="story-label">RECENT MEMBERS</span><h2>People joining.</h2></div></div>{members.length===0?<p className="empty">Your first registration will appear here.</p>:<div className="member-list">{members.slice(0,12).map(m=><div className="member-row" key={m.id}><div className="member-avatar">{m.full_name.slice(0,1).toUpperCase()}</div><div><strong>{m.full_name}</strong><span>{(m.interests||[]).slice(0,2).join(" · ")||m.primary_goal||"Joined your Circle"}</span></div><time>{new Date(m.created_at).toLocaleDateString(undefined,{day:"numeric",month:"short"})}</time></div>)}</div>}</div>
+      <div className="panel"><div className="panel-head"><div><span className="story-label">NOTIFICATIONS</span><h2>Stay in the loop.</h2></div></div>
+        <label className="switch-row"><span><strong>Email updates</strong><small>Receive growth notifications.</small></span><input type="checkbox" checked={creator.email_notifications_enabled} onChange={e=>updateNotify({email_notifications_enabled:e.target.checked})}/></label>
+        <label className="field compact"><span>Frequency</span><select value={creator.notification_frequency} onChange={e=>updateNotify({notification_frequency:e.target.value as Creator["notification_frequency"]})}><option value="daily">Daily summary</option><option value="per_registration">Every registration</option><option value="off">Off</option></select></label>
+        <label className="field compact"><span>Preferred time</span><input type="time" value={creator.notification_time?.slice(0,5)||"18:00"} onChange={e=>updateNotify({notification_time:e.target.value})}/></label>
+        <div className="note-box">Email delivery is wired as the next layer. Once your Unmask sending mailbox is connected, these preferences control the cadence.</div>
+      </div>
+    </section>
+    {message && <div className="toast" onClick={()=>setMessage("")}>{message}</div>}
+  </main></AppShell>;
+}
+
+function Field({label,value,onChange,placeholder,type="text",required=false,min,textarea=false}:{label:string;value:string;onChange:(v:string)=>void;placeholder?:string;type?:string;required?:boolean;min?:string;textarea?:boolean}){
+  return <label className="field"><span>{label}</span>{textarea?<textarea value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} required={required}/>:<input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} type={type} required={required} min={min}/>}</label>;
+}
+
+function Centered({children}:{children:React.ReactNode}){return <AppShell><div className="centered"><img src={logo} className="center-logo" alt="Unmask"/><div>{children}</div></div></AppShell>}
+
+export default function App(){
+  return <Routes>
+    <Route path="/" element={<Landing/>}/>
+    <Route path="/signup" element={<Signup/>}/>
+    <Route path="/login" element={<Login/>}/>
+    <Route path="/circle/:slug" element={<PublicCircle/>}/>
+    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/>
+    <Route path="*" element={<Navigate to="/" replace/>}/>
+  </Routes>;
+}
