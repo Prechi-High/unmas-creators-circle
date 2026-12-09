@@ -99,7 +99,7 @@ function Signup() {
     handle:"",
     email:"",
     password:"",
-    socialAccounts:[{platform:"TikTok",followers:""}],
+    socialAccounts:[{platform:"TikTok",customPlatform:"",followers:""}],
   });
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
 
@@ -109,11 +109,11 @@ function Signup() {
   const suggestedTarget=Math.ceil(totalFollowers*0.03);
   const platformOptions=["TikTok","Instagram","YouTube","X","Snapchat","Facebook","Threads","Custom"];
 
-  function updateSocial(index:number, patch:Partial<{platform:string;followers:string}>) {
+  function updateSocial(index:number, patch:Partial<{platform:string;customPlatform:string;followers:string}>) {
     setForm(prev=>({...prev,socialAccounts:prev.socialAccounts.map((item,i)=>i===index?{...item,...patch}:item)}));
   }
   function addSocial() {
-    setForm(prev=>({...prev,socialAccounts:[...prev.socialAccounts,{platform:"Instagram",followers:""}]}));
+    setForm(prev=>({...prev,socialAccounts:[...prev.socialAccounts,{platform:"Instagram",customPlatform:"",followers:""}]}));
   }
   function removeSocial(index:number) {
     setForm(prev=>({...prev,socialAccounts:prev.socialAccounts.filter((_,i)=>i!==index)}));
@@ -123,7 +123,7 @@ function Signup() {
     e.preventDefault(); setError(""); setLoading(true);
     try {
       const accounts=form.socialAccounts.map(a=>({
-        platform:a.platform.trim() || "Custom",
+        platform:(a.platform === "Custom" ? a.customPlatform.trim() : a.platform.trim()) || "Custom",
         followers:Math.max(0,Number(a.followers||0))
       })).filter(a=>a.platform);
       const data=await creatorApi("signup",{
@@ -159,7 +159,7 @@ function Signup() {
           <select value={account.platform} onChange={e=>updateSocial(index,{platform:e.target.value})}>
             {platformOptions.map(option=><option key={option} value={option}>{option}</option>)}
           </select>
-          {account.platform==="Custom" && <input value={account.platform==="Custom" ? "" : ""} onChange={()=>{}} placeholder="Custom social name" aria-label="Custom social name" />}
+          {account.platform==="Custom" && <input value={account.customPlatform} onChange={e=>updateSocial(index,{customPlatform:e.target.value})} placeholder="Custom social name" aria-label="Custom social name" />}
           <input type="number" min="0" value={account.followers} onChange={e=>updateSocial(index,{followers:e.target.value})} placeholder="Followers" />
           {form.socialAccounts.length>1 && <button type="button" className="remove-social" onClick={()=>removeSocial(index)} aria-label="Remove social">×</button>}
         </div>)}
