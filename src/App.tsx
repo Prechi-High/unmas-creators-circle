@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { supabase, supabaseConfigured } from "./lib/supabase";
-import logo from "./assets/unmask-logo.svg";
+import logo from "./assets/unmask-logo-exact.svg";
 
 const INTERESTS = [
   "Track my routine",
@@ -31,6 +31,9 @@ type Creator = {
   follower_count: number;
   target_count: number;
   target_rate: number;
+  audience_source: "tiktok" | "instagram" | "both";
+  tiktok_followers: number;
+  instagram_followers: number;
   email_notifications_enabled: boolean;
   notification_frequency: "per_registration" | "daily" | "off";
   notification_time: string;
@@ -71,26 +74,67 @@ function Landing() {
 
 function Signup() {
   const nav = useNavigate();
-  const [form,setForm]=useState({name:"",handle:"",followers:"",email:"",password:""});
+  const [form,setForm]=useState({
+    name:"", handle:"", source:"tiktok" as "tiktok"|"instagram"|"both",
+    tiktokFollowers:"", instagramFollowers:"", notificationEmail:"", password:""
+  });
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
   if (!supabaseConfigured) return <SetupNotice />;
+
+  const totalFollowers =
+    form.source === "tiktok" ? Number(form.tiktokFollowers || 0) :
+    form.source === "instagram" ? Number(form.instagramFollowers || 0) :
+    Number(form.tiktokFollowers || 0) + Number(form.instagramFollowers || 0);
+  const suggestedTarget = Math.ceil(totalFollowers * 0.03);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(""); setLoading(true);
-    const followers = Math.max(0, Number(form.followers || 0));
-    const { error } = await supabase!.auth.signUp({
-      email: form.email.trim(), password: form.password,
-      options:{data:{creator_name:form.name.trim(),handle:form.handle.trim(),follower_count:followers}}
-    });
-    setLoading(false);
-    if (error) return setError(error.message);
-    nav("/dashboard");
+    try {
+      const data = await creatorApi("signup", {
+        creator_name: form.name.trim(),
+        handle: form.handle.trim(),
+        login_handle: form.handle.trim(),
+        audience_source: form.source,
+        tiktok_followers: Math.max(0, Number(form.tiktokFollowers || 0)),
+        instagram_followers: Math.max(0, Number(form.instagramFollowers || 0)),
+        notification_email: form.notificationEmail.trim(),
+        password: form.password,
+      });
+      await supabase!.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+      nav("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create your Circle.");
+    } finally {
+      setLoading(false);
+    }
   }
-  return <AuthLayout title="Create your Circle" subtitle="Set up the small space you'll use to grow your community before launch.">
+
+  return <AuthLayout title="Create your Circle" subtitle="Set up your Circle, choose which audience you're building for, and start growing it before launch.">
     <form className="form" onSubmit={submit}>
       <Field label="Creator name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Your name or creator name" required />
-      <Field label="Social handle" value={form.handle} onChange={v=>setForm({...form,handle:v})} placeholder="@yourhandle" />
-      <Field label="Current follower count" type="number" min="0" value={form.followers} onChange={v=>setForm({...form,followers:v})} placeholder="25000" required />
-      <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
+      <Field label="Circle / social handle" value={form.handle} onChange={v=>setForm({...form,handle:v})} placeholder="@yourhandle" required />
+      <label className="field">
+        <span>Which audience are you building for?</span>
+        <select value={form.source} onChange={e=>setForm({...form,source:e.target.value as typeof form.source})}>
+          <option value="tiktok">TikTok</option>
+          <option value="instagram">Instagram</option>
+          <option value="both">TikTok + Instagram</option>
+        </select>
+      </label>
+      {(form.source==="tiktok" || form.source==="both") &&
+        <Field label="TikTok followers" type="number" min="0" value={form.tiktokFollowers} onChange={v=>setForm({...form,tiktokFollowers:v})} placeholder="25000" required={form.source==="tiktok"} />}
+      {(form.source==="instagram" || form.source==="both") &&
+        <Field label="Instagram followers" type="number" min="0" value={form.instagramFollowers} onChange={v=>setForm({...form,instagramFollowers:v})} placeholder="18000" required={form.source==="instagram"} />}
+      <div className="target-preview">
+        <strong>{formatNumber(totalFollowers)}</strong>
+        <span>audience followers selected</span>
+        <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the selected audience).</small>
+      </div>
+      <Field label="Private notification email (optional)" type="email" value={form.notificationEmail} onChange={v=>setForm({...form,notificationEmail:v})} placeholder="you@example.com" />
+      <p className="form-hint">This email is used only for your private Circle notifications. It is not shown on the public Circle.</p>
       <Field label="Password" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="At least 6 characters" required />
       {error && <div className="error">{error}</div>}
       <button className="button button-primary button-block" disabled={loading}>{loading ? "Creating…" : "Create my Circle"}</button>
@@ -99,16 +143,30 @@ function Signup() {
 }
 
 function Login() {
-  const nav=useNavigate(); const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
+  const nav=useNavigate();
+  const [handle,setHandle]=useState("");
+  const [password,setPassword]=useState("");
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(false);
   if (!supabaseConfigured) return <SetupNotice />;
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setLoading(true); setError("");
-    const {error}=await supabase!.auth.signInWithPassword({email:email.trim(),password});
-    setLoading(false); if(error) return setError(error.message); nav("/dashboard");
+    try {
+      const data=await creatorApi("login",{login_handle:handle.trim(),password});
+      await supabase!.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+      nav("/dashboard");
+    } catch(err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+    } finally {
+      setLoading(false);
+    }
   }
-  return <AuthLayout title="Welcome back" subtitle="See how your Circle is growing.">
+  return <AuthLayout title="Welcome back" subtitle="Use your Circle handle and password. No email confirmation is required.">
     <form className="form" onSubmit={submit}>
-      <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
+      <Field label="Circle handle" value={handle} onChange={setHandle} placeholder="@yourhandle" required />
       <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Your password" required />
       {error && <div className="error">{error}</div>}
       <button className="button button-primary button-block" type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
@@ -183,16 +241,16 @@ function Dashboard() {
   if(!creator)return <Centered><h2>Circle setup incomplete</h2><p>{message}</p></Centered>;
   return <AppShell><main className="dashboard-page">
     <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><div className="dash-actions"><Link to={`/circle/${creator.circle_slug}`} target="_blank" className="outline-button">View public Circle ↗</Link><button className="ghost-button" onClick={signOut}>Sign out</button></div></header>
-    <section className="container dash-hero"><div><div className="eyebrow">YOUR CIRCLE</div><h1>{creator.creator_name}</h1><p>{creator.handle || "Build your community before launch."}</p></div><div className="share-box"><span>Your Circle link</span><code>{window.location.origin}/circle/{creator.circle_slug}</code><button onClick={()=>navigator.clipboard.writeText(window.location.origin+"/circle/"+creator.circle_slug)} className="button button-primary button-small">Copy link</button></div></section>
+    <section className="container dash-hero"><div><div className="eyebrow">YOUR CIRCLE</div><h1>{creator.creator_name}</h1><p>{creator.handle || "Build your community before launch."}</p></div><div className="share-box"><span>Your Circle link</span><code>{PUBLIC_CIRCLE_ORIGIN}/circle/{creator.circle_slug}</code><button onClick={()=>navigator.clipboard.writeText(PUBLIC_CIRCLE_ORIGIN+"/circle/"+creator.circle_slug)} className="button button-primary button-small">Copy link</button></div></section>
     <section className="container dash-grid">
       <div className="metric-card dark"><span className="metric-label">MEMBERS</span><strong>{formatNumber(members.length)}</strong><p>people waiting in your Circle</p></div>
-      <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of your follower count</p></div>
+      <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of {creator.audience_source === "both" ? "TikTok + Instagram" : creator.audience_source === "instagram" ? "Instagram" : "TikTok"} audience ({formatNumber(creator.follower_count)})</p></div>
       <div className="metric-card"><span className="metric-label">PROGRESS</span><strong>{progress}%</strong><p>{formatNumber(Math.max(creator.target_count-members.length,0))} to go</p></div>
     </section>
     <section className="container dash-grid-main">
       <div className="panel">
         <div className="panel-head"><div><span className="story-label">GROWTH</span><h2>You're building.</h2></div><strong>{members.length} / {creator.target_count}</strong></div>
-        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>Suggested rate: 3%</span></div></div>
+        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>3% of {creator.audience_source === "both" ? "TikTok + Instagram" : creator.audience_source === "instagram" ? "Instagram" : "TikTok"}</span></div></div>
         <div className="target-editor"><label className="field compact"><span>Circle target</span><input value={target} onChange={e=>setTarget(e.target.value)} type="number" min="1" /></label><button className="button button-dark" onClick={saveSettings} disabled={saving}>{saving?"Saving…":"Save target"}</button></div>
       </div>
       <div className="panel">
@@ -206,7 +264,7 @@ function Dashboard() {
         <label className="switch-row"><span><strong>Email updates</strong><small>Receive growth notifications.</small></span><input type="checkbox" checked={creator.email_notifications_enabled} onChange={e=>updateNotify({email_notifications_enabled:e.target.checked})}/></label>
         <label className="field compact"><span>Frequency</span><select value={creator.notification_frequency} onChange={e=>updateNotify({notification_frequency:e.target.value as Creator["notification_frequency"]})}><option value="daily">Daily summary</option><option value="per_registration">Every registration</option><option value="off">Off</option></select></label>
         <label className="field compact"><span>Preferred time</span><input type="time" value={creator.notification_time?.slice(0,5)||"18:00"} onChange={e=>updateNotify({notification_time:e.target.value})}/></label>
-        <div className="note-box">Email delivery is wired as the next layer. Once your Unmask sending mailbox is connected, these preferences control the cadence.</div>
+        <div className="note-box">Your Circle notifications are sent from Unmask. The email address used for delivery stays private.</div>
       </div>
     </section>
     {message && <div className="toast" onClick={()=>setMessage("")}>{message}</div>}
