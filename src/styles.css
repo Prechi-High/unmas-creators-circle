@@ -13,3 +13,13 @@
 .target-preview small{font-size:12px;line-height:1.5}
 .target-preview small b{color:var(--ink)}
 .form-hint{margin:-8px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+
+.social-builder{display:grid;gap:12px}
+.social-builder-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px}
+.social-builder-head strong{display:block;font-size:14px}
+.social-builder-head span{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.45}
+.social-row{display:grid;grid-template-columns:1fr 1.1fr auto;gap:8px;align-items:center}
+.social-row select,.social-row input{width:100%;border:1px solid #ddd3d6;background:#fff;border-radius:13px;padding:13px 14px;font:inherit;color:var(--ink);outline:none}
+.social-row select:focus,.social-row input:focus{border-color:var(--wine);box-shadow:0 0 0 3px rgba(101,0,19,.08)}
+.remove-social{width:38px;height:38px;border:0;border-radius:10px;background:#f8ecee;color:var(--wine);font-size:20px;cursor:pointer}
+@media (max-width:640px){.social-builder-head{align-items:stretch;flex-direction:column}.social-row{grid-template-columns:1fr 1fr auto}}
