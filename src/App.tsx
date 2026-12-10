@@ -393,7 +393,22 @@ function Protected({children}:{children:React.ReactNode}) {
 
 function Dashboard() {
   const nav=useNavigate(); const [creator,setCreator]=useState<Creator|null>(null); const [members,setMembers]=useState<any[]>([]); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [message,setMessage]=useState(""); const [target,setTarget]=useState(""); const [copied,setCopied]=useState(false);
-  async function load(){const {data:{user}}=await supabase!.auth.getUser(); if(!user){nav("/login");return;} const {data,error}=await supabase!.from("creators").select("*").eq("id",user.id).single(); if(error){setMessage(error.message);setLoading(false);return;} const {data:ms}=await supabase!.from("circle_members").select("*").eq("creator_id",user.id).order("created_at",{ascending:false}).limit(100); setCreator(data); setTarget(String(data.target_count)); setMembers(ms||[]); setLoading(false);}
+  useEffect(()=>{load();},[]);
+  async function load(){
+    try{
+      const data=await creatorApi("me");
+      if(!data?.creator){nav("/login");return;}
+      setCreator(data.creator);
+      setTarget(String(data.creator.target_count ?? 1));
+      setMembers(Array.isArray(data.members)?data.members:[]);
+    }catch(err){
+      const message=err instanceof Error?err.message:"Could not load your Circle.";
+      setMessage(message);
+      if(message.toLowerCase().includes("session expired")||message.toLowerCase().includes("not signed in")) nav("/login");
+    }finally{
+      setLoading(false);
+    }
+  }
   const progress=useMemo(()=>creator?Math.min(100,Math.round((members.length/Math.max(1,creator.target_count))*100)):0,[creator,members.length]);
   const interestCounts=useMemo(()=>{const map=new Map<string,number>(); members.forEach(m=>(m.interests||[]).forEach((i:string)=>map.set(i,(map.get(i)||0)+1))); return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)},[members]);
   async function signOut(){await supabase!.auth.signOut();nav("/");}
