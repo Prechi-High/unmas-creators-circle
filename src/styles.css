@@ -23,3 +23,20 @@
 .social-row select:focus,.social-row input:focus{border-color:var(--wine);box-shadow:0 0 0 3px rgba(101,0,19,.08)}
 .remove-social{width:38px;height:38px;border:0;border-radius:10px;background:#f8ecee;color:var(--wine);font-size:20px;cursor:pointer}
 @media (max-width:640px){.social-builder-head{align-items:stretch;flex-direction:column}.social-row{grid-template-columns:1fr 1fr auto}}
+
+.growth-chart{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.chart-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.chart-heading span{font-size:13px;font-weight:700}
+.chart-heading small,.chart-legend{font-size:11px;color:var(--muted)}
+.line-chart{width:100%;padding-top:8px}
+.line-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart-labels{display:flex;justify-content:space-between;gap:4px;margin-top:5px;color:var(--muted);font-size:10px}
+.chart-legend{margin-top:12px}
+.admin-table-wrap{overflow-x:auto;margin-top:15px}
+.admin-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px;min-width:650px}
+.admin-table th{padding:12px 10px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line)}
+.admin-table td{padding:14px 10px;border-bottom:1px solid #f0e8ea;white-space:nowrap}
+.admin-table td strong,.admin-table td small{display:block}
+.admin-table td small,.admin-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.admin-table a{color:var(--wine);font-weight:700;text-decoration:none}
+.admin-progress{font-weight:800;color:var(--wine)}
