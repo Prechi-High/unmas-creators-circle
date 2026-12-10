@@ -29,7 +29,6 @@ function normalizeSocialAccounts(value: unknown) {
   return value
     .map((item: any) => ({
       platform: String(item?.platform ?? "").trim(),
-      handle: String(item?.handle ?? "").trim().replace(/^@+/, ""),
       followers: parseCount(item?.followers),
     }))
     .filter((item) => item.platform && item.followers >= 0);
