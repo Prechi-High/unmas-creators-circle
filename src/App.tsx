@@ -265,7 +265,7 @@ function Protected({children}:{children:React.ReactNode}) {
 }
 
 function Dashboard() {
-  const nav=useNavigate(); const [creator,setCreator]=useState<Creator|null>(null); const [members,setMembers]=useState<any[]>([]); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [message,setMessage]=useState(""); const [target,setTarget]=useState("");
+  const nav=useNavigate(); const [creator,setCreator]=useState<Creator|null>(null); const [members,setMembers]=useState<any[]>([]); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [message,setMessage]=useState(""); const [target,setTarget]=useState(""); const [copied,setCopied]=useState(false);
   async function load(){const {data:{user}}=await supabase!.auth.getUser(); if(!user){nav("/login");return;} const {data,error}=await supabase!.from("creators").select("*").eq("id",user.id).single(); if(error){setMessage(error.message);setLoading(false);return;} const {data:ms}=await supabase!.from("circle_members").select("*").eq("creator_id",user.id).order("created_at",{ascending:false}).limit(100); setCreator(data); setTarget(String(data.target_count)); setMembers(ms||[]); setLoading(false);}
   useEffect(()=>{load()},[]);
   const progress=useMemo(()=>creator?Math.min(100,Math.round((members.length/Math.max(1,creator.target_count))*100)):0,[creator,members.length]);
@@ -277,7 +277,7 @@ function Dashboard() {
   if(!creator)return <Centered><h2>Circle setup incomplete</h2><p>{message}</p></Centered>;
   return <AppShell><main className="dashboard-page">
     <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><div className="dash-actions"><Link to={`/circle/${creator.circle_slug}`} target="_blank" className="outline-button">View public Circle ↗</Link><button className="ghost-button" onClick={signOut}>Sign out</button></div></header>
-    <section className="container dash-hero"><div><div className="eyebrow">YOUR CIRCLE</div><h1>{creator.creator_name}</h1><p>{creator.handle || "Build your community before launch."}</p></div><div className="share-box"><span>Your Circle link</span><code>{PUBLIC_CIRCLE_ORIGIN}/circle/{creator.circle_slug}</code><button onClick={()=>navigator.clipboard.writeText(PUBLIC_CIRCLE_ORIGIN+"/circle/"+creator.circle_slug)} className="button button-primary button-small">Copy link</button></div></section>
+    <section className="container dash-hero"><div><div className="eyebrow">YOUR CIRCLE</div><h1>{creator.creator_name}</h1><p>{creator.handle || "Build your community before launch."}</p></div><div className="share-box"><span>Your Circle link</span><code>{PUBLIC_CIRCLE_ORIGIN}/circle/{creator.circle_slug}</code><button onClick={async()=>{const url=PUBLIC_CIRCLE_ORIGIN+"/circle/"+creator.circle_slug;try{await navigator.clipboard.writeText(url);setCopied(true);setMessage("Circle link copied. Ready to share!");window.setTimeout(()=>setCopied(false),2200);window.setTimeout(()=>setMessage(""),2600);}catch{setMessage("Copy failed. Please copy the link above.");}}} className={copied?"button button-dark button-small":"button button-primary button-small"}>{copied?"✓ Copied!":"Copy link"}</button></div></section>
     <section className="container dash-grid">
       <div className="metric-card dark"><span className="metric-label">MEMBERS</span><strong>{formatNumber(members.length)}</strong><p>people waiting in your Circle</p></div>
       <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your social audience"} ({formatNumber(creator.follower_count)})</p></div>
@@ -286,7 +286,10 @@ function Dashboard() {
     <section className="container dash-grid-main">
       <div className="panel">
         <div className="panel-head"><div><span className="story-label">GROWTH</span><h2>You're building.</h2></div><strong>{members.length} / {creator.target_count}</strong></div>
-        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>3% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your audience"}</span></div></div>
+        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>3% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your audience"}</span></div></div><div className="growth-chart">
+          <div className="chart-heading"><span>New Circle members</span><small>Last 7 days</small></div>
+          <GrowthChart members={members}/>
+        </div>
         <div className="target-editor"><label className="field compact"><span>Circle target</span><input value={target} onChange={e=>setTarget(e.target.value)} type="number" min="1" /></label><button className="button button-dark" onClick={saveSettings} disabled={saving}>{saving?"Saving…":"Save target"}</button></div>
       </div>
       <div className="panel">
@@ -307,6 +310,76 @@ function Dashboard() {
   </main></AppShell>;
 }
 
+
+type AdminOverview = {
+ creator_count:number; member_count:number; total_followers:number; total_target:number;
+ creators:Array<{id:string;creator_name:string;handle:string|null;circle_slug:string;follower_count:number;target_count:number;member_count:number;progress:number;social_accounts:SocialAccount[]}>;
+ daily_growth:Array<{date:string;joins:number}>;
+ recent_members:Array<{full_name:string;created_at:string;creator_name:string;circle_slug:string}>;
+};
+function Admin() {
+ const [email,setEmail]=useState("hello@unmaskers.live");
+ const [password,setPassword]=useState("");
+ const [data,setData]=useState<AdminOverview|null>(null);
+ const [error,setError]=useState("");
+ const [loading,setLoading]=useState(false);
+ async function login(e:React.FormEvent){
+  e.preventDefault();setLoading(true);setError("");
+  const {data,error}=await supabase!.rpc("creator_circle_admin_overview",{p_email:email.trim(),p_password:password});
+  setLoading(false);
+  if(error||!data){setError("Email or password is incorrect.");return;}
+  setData(data as AdminOverview);
+ }
+ if(!supabaseConfigured)return <SetupNotice/>;
+ if(!data)return <AuthLayout title="Unmask admin" subtitle="Sign in to view Creator Circle activity and performance.">
+  <form className="form" onSubmit={login}>
+   <Field label="Admin email" type="email" value={email} onChange={setEmail} required/>
+   <Field label="Password" type="password" value={password} onChange={setPassword} required/>
+   {error&&<div className="error">{error}</div>}
+   <button className="button button-primary button-block" disabled={loading}>{loading?"Checking…":"Open admin dashboard"}</button>
+  </form>
+ </AuthLayout>;
+ return <AppShell><main className="dashboard-page">
+  <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask"/><span>Creator Circle Admin</span></Link><button className="ghost-button" onClick={()=>{setData(null);setPassword("");}}>Sign out</button></header>
+  <section className="container dash-hero"><div><div className="eyebrow">UNMASK • ADMIN OVERVIEW</div><h1>Creator network</h1><p>Live performance across all creator Circles.</p></div></section>
+  <section className="container dash-grid">
+   <div className="metric-card dark"><span className="metric-label">FOUNDING CREATORS</span><strong>{formatNumber(data.creator_count)}</strong><p>active Circle accounts</p></div>
+   <div className="metric-card"><span className="metric-label">TOTAL WAITLIST</span><strong>{formatNumber(data.member_count)}</strong><p>people across all Circles</p></div>
+   <div className="metric-card"><span className="metric-label">COMBINED AUDIENCE</span><strong>{formatNumber(data.total_followers)}</strong><p>followers entered by creators</p></div>
+  </section>
+  <section className="container dash-grid-main">
+   <div className="panel"><div className="panel-head"><div><span className="story-label">NETWORK GROWTH</span><h2>Daily registrations</h2></div></div><AdminGrowthChart rows={data.daily_growth}/></div>
+   <div className="panel"><div className="panel-head"><div><span className="story-label">LEADERBOARD</span><h2>Leading Circles</h2></div></div>
+    {data.creators.slice(0,5).map((c,i)=><div className="interest-row" key={c.id}><span>{i+1}. {c.creator_name}</span><strong>{formatNumber(c.member_count)}</strong></div>)}
+    {data.creators.length===0&&<p className="empty">No creators yet.</p>}
+   </div>
+  </section>
+  <section className="container dash-lower">
+   <div className="panel"><div className="panel-head"><div><span className="story-label">ALL CREATORS</span><h2>Circle performance</h2></div></div>
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Creator</th><th>Audience</th><th>Waiting</th><th>Target</th><th>Progress</th><th>Circle</th></tr></thead><tbody>
+    {data.creators.map(c=><tr key={c.id}><td><strong>{c.creator_name}</strong><small>{c.handle||"—"}</small></td><td>{formatNumber(c.follower_count)}</td><td>{formatNumber(c.member_count)}</td><td>{formatNumber(c.target_count)}</td><td><span className="admin-progress">{c.progress}%</span></td><td><a href={`/circle/${c.circle_slug}`} target="_blank" rel="noreferrer">Open ↗</a></td></tr>)}
+    </tbody></table></div>
+   </div>
+   <div className="panel"><div className="panel-head"><div><span className="story-label">RECENT ACTIVITY</span><h2>Latest joins</h2></div></div>
+    {data.recent_members.map((m,i)=><div className="interest-row" key={i}><span>{m.full_name}<small className="admin-sub">{m.creator_name} · {new Date(m.created_at).toLocaleDateString()}</small></span></div>)}
+   </div>
+  </section>
+ </main></AppShell>;
+}
+function GrowthChart({members}:{members:any[]}){
+ const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d;});
+ const vals=days.map(d=>members.filter(m=>{const x=new Date(m.created_at);return x.toDateString()===d.toDateString();}).length);
+ return <LineChart values={vals} labels={days.map(d=>d.toLocaleDateString(undefined,{weekday:"short"}))}/>;
+}
+function AdminGrowthChart({rows}:{rows:AdminOverview["daily_growth"]}){
+ return <LineChart values={rows.map(r=>r.joins)} labels={rows.map(r=>new Date(r.date+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"}))}/>;
+}
+function LineChart({values,labels}:{values:number[];labels:string[]}){
+ const max=Math.max(1,...values),min=0;
+ const points=values.map((v,i)=>`${18+i*(264/Math.max(values.length-1,1))},${112-(v-min)/(max-min||1)*90}`).join(" ");
+ return <div className="line-chart"><svg viewBox="0 0 300 130" role="img" aria-label="Registration trend chart"><line x1="18" y1="112" x2="282" y2="112" stroke="#eadfe2"/><polyline points={points} fill="none" stroke="#650013" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{values.map((v,i)=><circle key={i} cx={18+i*(264/Math.max(values.length-1,1))} cy={112-(v-min)/(max-min||1)*90} r="3.5" fill="#650013"/> )}</svg><div className="chart-labels">{labels.map((l,i)=><span key={i}>{l}</span>)}</div><div className="chart-legend">Daily new registrations</div></div>;
+}
+
 function Field({label,value,onChange,placeholder,type="text",required=false,min,textarea=false}:{label:string;value:string;onChange:(v:string)=>void;placeholder?:string;type?:string;required?:boolean;min?:string;textarea?:boolean}){
   return <label className="field"><span>{label}</span>{textarea?<textarea value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} required={required}/>:<input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} type={type} required={required} min={min}/>}</label>;
 }
@@ -319,7 +392,7 @@ export default function App(){
     <Route path="/signup" element={<Signup/>}/>
     <Route path="/login" element={<Login/>}/>
     <Route path="/circle/:slug" element={<PublicCircle/>}/>
-    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/>
+    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/admin" element={<Admin/>}/>
     <Route path="*" element={<Navigate to="/" replace/>}/>
   </Routes>;
 }
