@@ -25,12 +25,7 @@ type Circle = {
 
 type SocialAccount = {
   platform: string;
-  handle?: string;
   followers: number;
-  verified?: boolean;
-  verifiedFollowers?: number;
-  lastVerifiedAt?: string;
-  providerUserId?: string;
 };
 type Creator = {
   id: string;
@@ -47,8 +42,6 @@ type Creator = {
   email_notifications_enabled: boolean;
   notification_frequency: "per_registration" | "daily" | "off";
   notification_time: string;
-  follower_verification_status?: "unverified" | "partial" | "verified";
-  followers_verified_at?: string | null;
 };
 
 function formatNumber(n: number) {
@@ -56,20 +49,6 @@ function formatNumber(n: number) {
 }
 const PUBLIC_CIRCLE_ORIGIN = "https://circle.unmaskers.live";
 const CREATOR_AUTH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-auth";
-const SOCIAL_VERIFY_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/social-verify";
-
-async function socialVerifyApi(action: string, platform?: string) {
-  const { data: sessionData } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
-  const headers: Record<string,string> = {};
-  if (sessionData.session?.access_token) headers.Authorization = `Bearer ${sessionData.session.access_token}`;
-  const params = new URLSearchParams({ action });
-  if (platform) params.set("platform", platform);
-  const response = await fetch(`${SOCIAL_VERIFY_URL}?${params.toString()}`, { headers });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Social verification is unavailable.");
-  return data;
-}
-
 async function creatorApi(action: string, body?: unknown) {
   const headers: Record<string,string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -122,7 +101,7 @@ function Signup() {
     handle:"",
     email:"",
     password:"",
-    socialAccounts:[{platform:"TikTok",customPlatform:"",handle:"",followers:""}],
+    socialAccounts:[{platform:"Instagram",customPlatform:"",followers:""}],
   });
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
 
@@ -130,13 +109,13 @@ function Signup() {
 
   const totalFollowers=form.socialAccounts.reduce((sum,a)=>sum+Math.max(0,Number(a.followers||0)),0);
   const suggestedTarget=Math.ceil(totalFollowers*0.03);
-  const platformOptions=["TikTok","Instagram","YouTube","X","Snapchat","Facebook","Threads","Custom"];
+  const platformOptions=["Instagram","TikTok","Snapchat","YouTube","Facebook","X","Threads","Other"];
 
-  function updateSocial(index:number, patch:Partial<{platform:string;customPlatform:string;handle:string;followers:string}>) {
+  function updateSocial(index:number, patch:Partial<{platform:string;customPlatform:string;followers:string}>) {
     setForm(prev=>({...prev,socialAccounts:prev.socialAccounts.map((item,i)=>i===index?{...item,...patch}:item)}));
   }
   function addSocial() {
-    setForm(prev=>({...prev,socialAccounts:[...prev.socialAccounts,{platform:"Instagram",customPlatform:"",handle:"",followers:""}]}));
+    setForm(prev=>({...prev,socialAccounts:[...prev.socialAccounts,{platform:"TikTok",customPlatform:"",followers:""}]}));
   }
   function removeSocial(index:number) {
     setForm(prev=>({...prev,socialAccounts:prev.socialAccounts.filter((_,i)=>i!==index)}));
@@ -147,12 +126,10 @@ function Signup() {
     try {
       const accounts=form.socialAccounts.map(a=>({
         platform:(a.platform === "Custom" ? a.customPlatform.trim() : a.platform.trim()) || "Custom",
-        handle:a.handle.trim().replace(/^@+/,""),
         followers:Math.max(0,Number(a.followers||0))
       })).filter(a=>a.platform);
       const data=await creatorApi("signup",{
         creator_name:form.name.trim(),
-        handle:form.handle.trim(),
         email:form.email.trim(),
         password:form.password,
         social_accounts:accounts,
@@ -172,26 +149,24 @@ function Signup() {
   return <AuthLayout title="Create your Circle" subtitle="Set up your Circle with the social audiences you actually want to build from.">
     <form className="form" onSubmit={submit}>
       <Field label="Creator name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Your name or creator name" required />
-      <Field label="Circle / social handle" value={form.handle} onChange={v=>setForm({...form,handle:v})} placeholder="@yourhandle" />
       <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
       <div className="social-builder">
         <div className="social-builder-head">
-          <div><strong>Your social audiences</strong><span>Add every platform you want your Circle target to consider.</span></div>
+          <div><strong>Your social audiences</strong><span>Choose a platform and enter its follower count. Popular options are listed first.</span></div>
           <button type="button" className="outline-button button-small" onClick={addSocial}>+ Add social</button>
         </div>
-        {form.socialAccounts.map((account,index)=><div className="social-row" key={index}>
+        {form.socialAccounts.map((account,index)=><div className={account.platform==="Other"?"social-row custom-social":"social-row"} key={index}>
           <select value={account.platform} onChange={e=>updateSocial(index,{platform:e.target.value})}>
             {platformOptions.map(option=><option key={option} value={option}>{option}</option>)}
           </select>
-          {account.platform==="Custom" && <input value={account.customPlatform} onChange={e=>updateSocial(index,{customPlatform:e.target.value})} placeholder="Custom social name" aria-label="Custom social name" />}
-          <input value={account.handle} onChange={e=>updateSocial(index,{handle:e.target.value})} placeholder="@handle" aria-label={`${account.platform} handle`} />
-          <input type="number" min="0" value={account.followers} onChange={e=>updateSocial(index,{followers:e.target.value})} placeholder="Followers" />
-          {form.socialAccounts.length>1 && <button type="button" className="remove-social" onClick={()=>removeSocial(index)} aria-label="Remove social">×</button>}
+          {account.platform==="Other" && <input value={account.customPlatform} onChange={e=>updateSocial(index,{customPlatform:e.target.value})} placeholder="Platform name" aria-label="Platform name" />}
+          <input type="number" min="0" value={account.followers} onChange={e=>updateSocial(index,{followers:e.target.value})} placeholder="Follower count" />
+          <button type="button" className="remove-social" onClick={()=>removeSocial(index)} aria-label={`Remove ${account.platform} configuration`}>×</button>
         </div>)}
         <div className="target-preview">
           <strong>{formatNumber(totalFollowers)}</strong>
           <span>followers across selected social accounts</span>
-          <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the combined audience). You can verify each audience after creating your Circle.</small>
+          <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the combined audience). You can adjust the target later.</small>
         </div>
       </div>
       <Field label="Password" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="At least 6 characters" required />
@@ -376,14 +351,8 @@ function Protected({children}:{children:React.ReactNode}) {
 function Dashboard() {
   const nav=useNavigate(); const [creator,setCreator]=useState<Creator|null>(null); const [members,setMembers]=useState<any[]>([]); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [message,setMessage]=useState(""); const [target,setTarget]=useState(""); const [copied,setCopied]=useState(false);
   async function load(){const {data:{user}}=await supabase!.auth.getUser(); if(!user){nav("/login");return;} const {data,error}=await supabase!.from("creators").select("*").eq("id",user.id).single(); if(error){setMessage(error.message);setLoading(false);return;} const {data:ms}=await supabase!.from("circle_members").select("*").eq("creator_id",user.id).order("created_at",{ascending:false}).limit(100); setCreator(data); setTarget(String(data.target_count)); setMembers(ms||[]); setLoading(false);}
-  async function refreshVerified(){try{const result=await socialVerifyApi("auto-refresh"); if((result.results||[]).some((item:any)=>item?.followerCount!=null || item?.error)) await load();}catch{}}
-  async function connectSocial(platform:string){try{const result=await socialVerifyApi("start",platform); if(result.url) window.location.href=result.url;}catch(err){setMessage(err instanceof Error?err.message:"Could not start verification.");}}
-  async function verifyNow(){try{const result=await socialVerifyApi("refresh"); const first=(result.results||[]).find((item:any)=>item?.followerCount!=null); setMessage(first?`${first.platform} follower count verified at ${formatNumber(first.followerCount)}.`:"No connected social accounts need refreshing."); await load();}catch(err){setMessage(err instanceof Error?err.message:"Could not refresh verification.");}}
-  useEffect(()=>{load().then(refreshVerified); const params=new URLSearchParams(window.location.search); const state=params.get("social_verification"); if(state==="success"){const platform=params.get("platform"); setMessage(`${platform?platform.charAt(0).toUpperCase()+platform.slice(1):"Social"} account verified successfully.`); window.history.replaceState({}, "", "/dashboard");} else if(state==="error"){setMessage(params.get("message")||"Social verification failed."); window.history.replaceState({}, "", "/dashboard");}},[]);
-  const progress=useMemo(()=>creator?Math.min(100,Math.round((members.length/Math.max(1,creator.target_count))*100)):0,[creator,members.length]);
-  const interestCounts=useMemo(()=>{const map=new Map<string,number>(); members.forEach(m=>(m.interests||[]).forEach((i:string)=>map.set(i,(map.get(i)||0)+1))); return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)},[members]);
-  async function signOut(){await supabase!.auth.signOut();nav("/");}
   async function saveSettings(){if(!creator) return;setSaving(true); const next=Math.max(1,Number(target||0)); const {data,error}=await supabase!.from("creators").update({target_count:next}).eq("id",creator.id).select("*").single();setSaving(false);if(error)setMessage(error.message);else{setCreator(data);setMessage("Target updated.");}}
+{if(!creator) return;setSaving(true); const next=Math.max(1,Number(target||0)); const {data,error}=await supabase!.from("creators").update({target_count:next}).eq("id",creator.id).select("*").single();setSaving(false);if(error)setMessage(error.message);else{setCreator(data);setMessage("Target updated.");}}
   async function updateNotify(v:Partial<Creator>){if(!creator)return; const {data,error}=await supabase!.from("creators").update(v).eq("id",creator.id).select("*").single();if(error)setMessage(error.message);else setCreator(data);}
   if(loading)return <Centered>Loading your Circle…</Centered>;
   if(!creator)return <Centered><h2>Circle setup incomplete</h2><p>{message}</p></Centered>;
@@ -394,37 +363,6 @@ function Dashboard() {
       <div className="metric-card dark"><span className="metric-label">MEMBERS</span><strong>{formatNumber(members.length)}</strong><p>people waiting in your Circle</p></div>
       <div className="metric-card"><span className="metric-label">TARGET</span><strong>{formatNumber(creator.target_count)}</strong><p>{Math.round(creator.target_rate*100)}% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your social audience"} ({formatNumber(creator.follower_count)})</p></div>
       <div className="metric-card"><span className="metric-label">PROGRESS</span><strong>{progress}%</strong><p>{formatNumber(Math.max(creator.target_count-members.length,0))} to go</p></div>
-    </section>
-    <section className="container verification-panel">
-      <div className="panel">
-        <div className="panel-head">
-          <div><span className="story-label">SOCIAL VERIFICATION</span><h2>Trust the numbers.</h2></div>
-          <button className="outline-button button-small" type="button" onClick={verifyNow}>Refresh verification</button>
-        </div>
-        <p className="verification-copy">Connect the accounts that power your Circle. Unmask will read the live follower count from the platform and keep it refreshed.</p>
-        <div className="verification-grid">
-          {(creator.social_accounts||[]).map((account,index)=>{
-            const platform=String(account.platform||"").toLowerCase();
-            const connected=Boolean(account.verified);
-            const verifiedFollowers=Number(account.verifiedFollowers ?? account.followers ?? 0);
-            return <div className="verification-card" key={`${account.platform}-${index}`}>
-              <div className="verification-top">
-                <div className="verification-platform">
-                  <strong>{account.platform}</strong>
-                  <span>{account.handle ? `@${account.handle.replace(/^@+/,"")}` : "Handle not entered"}</span>
-                </div>
-                <span className={connected?"verification-badge verified":"verification-badge"}>{connected?"✓ Verified":"Not verified"}</span>
-              </div>
-              <div className="verification-count"><strong>{formatNumber(verifiedFollowers)}</strong><span>{connected?"live followers":"followers entered manually"}</span></div>
-              <button className={connected?"outline-button button-block":"button button-primary button-block"} type="button" onClick={()=>connected?verifyNow():connectSocial(platform)} disabled={!["tiktok","instagram"].includes(platform)}>
-                {connected?"Verify again":`Connect ${account.platform}`}
-              </button>
-            </div>;
-          })}
-          {(creator.social_accounts||[]).length===0 && <div className="empty">Add a social audience to start verification.</div>}
-        </div>
-        <small className="verification-note">Verification uses official platform authorization and APIs. Platform approval and creator consent are required.</small>
-      </div>
     </section>
     <section className="container dash-grid-main">
       <div className="panel">
@@ -445,7 +383,7 @@ function Dashboard() {
       <div className="panel"><div className="panel-head"><div><span className="story-label">NOTIFICATIONS</span><h2>Stay in the loop.</h2></div></div>
         <label className="switch-row"><span><strong>Email updates</strong><small>Receive growth notifications.</small></span><input type="checkbox" checked={creator.email_notifications_enabled} onChange={e=>updateNotify({email_notifications_enabled:e.target.checked})}/></label>
         <label className="field compact"><span>Frequency</span><select value={creator.notification_frequency} onChange={e=>updateNotify({notification_frequency:e.target.value as Creator["notification_frequency"]})}><option value="daily">Daily summary</option><option value="per_registration">Every registration</option><option value="off">Off</option></select></label>
-        <label className="field compact"><span>Preferred time</span><input type="time" value={creator.notification_time?.slice(0,5)||"18:00"} onChange={e=>updateNotify({notification_time:e.target.value})}/></label>
+        {creator.notification_frequency === "daily" && <label className="field compact"><span>Preferred time</span><input type="time" value={creator.notification_time?.slice(0,5)||"18:00"} onChange={e=>updateNotify({notification_time:e.target.value})}/></label>}
         <div className="note-box">Your Circle notifications are sent from Unmask. The email address used for delivery stays private.</div>
       </div>
     </section>
