@@ -1,8 +1,24 @@
 {
   "rewrites": [
-    { "source": "/circle/(.*)", "destination": "/index.html" },
-    { "source": "/dashboard", "destination": "/index.html" },
-    { "source": "/signup", "destination": "/index.html" },
-    { "source": "/login", "destination": "/index.html" }
+    {
+      "source": "/circle/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    }
   ]
 }
