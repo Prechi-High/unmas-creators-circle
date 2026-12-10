@@ -124,7 +124,7 @@ function Signup() {
   if (!supabaseConfigured) return <SetupNotice />;
 
   const totalFollowers=form.socialAccounts.reduce((sum,a)=>sum+Math.max(0,Number(a.followers||0)),0);
-  const suggestedTarget=Math.ceil(totalFollowers*0.03);
+  const suggestedTarget=Math.ceil(totalFollowers*0.05);
   const platformOptions=["Instagram","TikTok","Snapchat","YouTube","Facebook","X","Threads","Other"];
 
   function updateSocial(index:number, patch:Partial<{platform:string;customPlatform:string;followers:string}>) {
@@ -182,7 +182,7 @@ function Signup() {
         <div className="target-preview">
           <strong>{formatNumber(totalFollowers)}</strong>
           <span>followers across selected social accounts</span>
-          <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (3% of the combined audience). You can adjust the target later.</small>
+          <small>Suggested Circle target: <b>{formatNumber(Math.max(suggestedTarget,1))}</b> people (5% of the combined audience). You can adjust the target later.</small>
         </div>
       </div>
       <Field label="Password" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="At least 6 characters" required />
@@ -427,7 +427,7 @@ function Dashboard() {
     <section className="container dash-grid-main">
       <div className="panel">
         <div className="panel-head"><div><span className="story-label">GROWTH</span><h2>You're building.</h2></div><strong>{members.length} / {creator.target_count}</strong></div>
-        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>3% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your audience"}</span></div></div><div className="growth-chart">
+        <div className="big-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div className="progress-meta"><span>{progress}% complete</span><span>5% of {creator.social_accounts?.map(s=>s.platform).join(" + ") || "your audience"}</span></div></div><div className="growth-chart">
           <div className="chart-heading"><span>New Circle members</span><small>Last 7 days</small></div>
           <GrowthChart members={members}/>
         </div>
