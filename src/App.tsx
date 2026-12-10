@@ -218,30 +218,115 @@ function AuthLayout({title,subtitle,children}:{title:string;subtitle:string;chil
 function SetupNotice(){return <AuthLayout title="Almost ready" subtitle="The creator circle is built, but the Supabase environment variables still need to be added to this deployment."><div className="setup-box"><strong>Required:</strong><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><span>Those values will be connected during deployment.</span></div></AuthLayout>}
 
 function PublicCircle() {
-  const {slug=""}=useParams(); const [circle,setCircle]=useState<Circle|null>(null); const [loading,setLoading]=useState(true); const [error,setError]=useState("");
+  const {slug=""}=useParams();
+  const [circle,setCircle]=useState<Circle|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
   const [form,setForm]=useState({name:"",email:"",whatsapp:"",interests:[] as string[],goal:"",why:""});
-  const [submitted,setSubmitted]=useState(false); const [already,setAlready]=useState(false); const [sending,setSending]=useState(false);
-  useEffect(()=>{let alive=true; (async()=>{if(!supabase) return; const {data,error}=await supabase.rpc("get_public_circle",{p_slug:slug}); if(!alive) return; if(error) setError(error.message); else setCircle(data?.[0]||null); setLoading(false);})(); return()=>{alive=false}},[slug]);
+  const [showJoin,setShowJoin]=useState(false);
+  const [submitted,setSubmitted]=useState(false);
+  const [already,setAlready]=useState(false);
+  const [sending,setSending]=useState(false);
+
+  useEffect(()=>{
+    let alive=true;
+    (async()=>{
+      if(!supabase) return;
+      const {data,error}=await supabase.rpc("get_public_circle",{p_slug:slug});
+      if(!alive) return;
+      if(error) setError(error.message);
+      else setCircle(data?.[0]||null);
+      setLoading(false);
+    })();
+    return()=>{alive=false};
+  },[slug]);
+
+  useEffect(()=>{
+    if(!showJoin) return;
+    requestAnimationFrame(()=>{
+      document.getElementById("join-section")?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  },[showJoin]);
+
   if(loading) return <Centered>Loading Circle…</Centered>;
   if(error || !circle) return <Centered><h2>Circle not found</h2><p>The link may be incorrect or the Circle is not live yet.</p><Link to="/" className="button button-dark">Back home</Link></Centered>;
-  const target=Math.max(circle.target_count,1); const progress=Math.min(100,Math.round((circle.member_count/target)*100));
-  async function join(e:React.FormEvent){e.preventDefault();setSending(true);setError(""); const {data,error}=await supabase!.rpc("join_circle",{p_slug:slug,p_full_name:form.name,p_email:form.email,p_whatsapp:form.whatsapp||null,p_interests:form.interests,p_primary_goal:form.goal||null}); setSending(false); if(error){setError(error.message);return;} const row=data?.[0]; setAlready(Boolean(row?.already_joined)); setSubmitted(true);}
+
+  const target=Math.max(circle.target_count,1);
+  const progress=Math.min(100,Math.round((circle.member_count/target)*100));
+
+  async function join(e:React.FormEvent){
+    e.preventDefault();
+    setSending(true);
+    setError("");
+    const {data,error}=await supabase!.rpc("join_circle",{
+      p_slug:slug,
+      p_full_name:form.name,
+      p_email:form.email,
+      p_whatsapp:form.whatsapp||null,
+      p_interests:form.interests,
+      p_primary_goal:form.goal||null
+    });
+    setSending(false);
+    if(error){setError(error.message);return;}
+    const row=data?.[0];
+    setAlready(Boolean(row?.already_joined));
+    setSubmitted(true);
+  }
+
   return <AppShell><main className="public-page">
-    <div className="public-nav container"><Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link><span className="secure-pill">● Unmask Circle</span></div>
+    <div className="public-nav container">
+      <Link to="/" className="brand"><img src={logo} alt="Unmask" /><span>Creator Circle</span></Link>
+      <span className="secure-pill">● Unmask Circle</span>
+    </div>
+
     <section className="circle-hero container">
       <div className="circle-mark"><img src={logo} alt="" /></div>
-      <div className="eyebrow">YOU'RE JOINING</div><h1>{circle.creator_name}'s Circle</h1>
+      <div className="eyebrow">YOU'RE JOINING</div>
+      <h1>{circle.creator_name}'s Circle</h1>
       {circle.handle && <p className="handle">{circle.handle}</p>}
       <p className="circle-copy">A space for people who want to follow {circle.creator_name}, share experiences and be among the first inside their Unmask community.</p>
       <div className="member-pill"><strong>{formatNumber(circle.member_count)}</strong> people are already waiting</div>
     </section>
+
     <section className="container public-grid">
       <div className="public-story">
-        <div className="story-card"><span className="story-label">WHY JOIN?</span><h2>Come in early.</h2><p>You're not signing up for a generic mailing list. You're joining {circle.creator_name}'s Circle on Unmask.</p><div className="public-progress"><div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div><div><strong>{progress}%</strong><span>of Circle target</span></div></div></div>
-        <div className="story-card soft"><span className="story-label">WHAT TO EXPECT</span><p>Learn what Unmask is building, share what you want from your Circle, and get notified when it's time to step inside.</p></div>
+        <div className="story-card">
+          <span className="story-label">WHY JOIN?</span>
+          <h2>Come in early.</h2>
+          <p>You're not signing up for a generic mailing list. You're joining {circle.creator_name}'s Circle on Unmask.</p>
+          <div className="public-progress">
+            <div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}} /></div>
+            <div><strong>{progress}%</strong><span>of Circle target</span></div>
+          </div>
+        </div>
+
+        <div className="story-card soft">
+          <span className="story-label">WHAT TO EXPECT</span>
+          <p>Learn what Unmask is building, share what you want from your Circle, and get notified when it's time to step inside.</p>
+        </div>
       </div>
+
+      <div className="join-card join-preview-card">
+        <div className="eyebrow">YOUR PLACE IS WAITING</div>
+        <h2>Join {circle.creator_name}'s Circle.</h2>
+        <p>Save your place in the community. It takes less than a minute.</p>
+        <div className="join-preview-stat"><strong>{formatNumber(circle.member_count)}</strong><span>people are already waiting</span></div>
+        <button className="button button-primary button-block" type="button" onClick={()=>setShowJoin(true)}>Join the Circle</button>
+      </div>
+    </section>
+
+    {showJoin && <section id="join-section" className="container public-grid join-section">
+      <div className="public-story join-explainer">
+        <div className="story-card soft">
+          <span className="story-label">JOIN THE CIRCLE</span>
+          <h2>Save your place.</h2>
+          <p>Tell us a little about yourself so {circle.creator_name}'s Circle can understand what you want from Unmask.</p>
+          <button className="ghost-button join-back-button" type="button" onClick={()=>setShowJoin(false)}>Back to Circle</button>
+        </div>
+      </div>
+
       <div className="join-card">
-        {!submitted ? <><div className="eyebrow">JOIN THE CIRCLE</div><h2>Save your place.</h2><p>It takes less than a minute.</p><form className="form" onSubmit={join}>
+        {!submitted ? <><div className="eyebrow">REGISTRATION</div><h2>You're almost in.</h2><p>It takes less than a minute.</p><form className="form" onSubmit={join}>
           <Field label="Your name" value={form.name} onChange={v=>setForm({...form,name:v})} placeholder="Full name" required />
           <Field label="Email" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="you@example.com" required />
           <Field label="WhatsApp / phone number (optional)" value={form.whatsapp} onChange={v=>setForm({...form,whatsapp:v})} placeholder="+234…" />
@@ -254,10 +339,9 @@ function PublicCircle() {
           <div className="success-icon">✓</div><div className="eyebrow">YOU'RE IN</div><h2>{already?"You're already on the list.":"Welcome to the Circle."}</h2><p>{already?"We found your email on this Circle already. You're still counted and we'll keep you updated.":"We've got your details. You'll receive a confirmation from Unmask, and we'll keep you posted as the Circle gets closer to launch."}</p><div className="success-card"><strong>{formatNumber(circle.member_count + (already?0:1))}</strong><span>people waiting with you</span></div><Link className="button button-dark button-block" to="/">Learn more about Unmask</Link>
         </div>}
       </div>
-    </section>
+    </section>}
   </main></AppShell>;
 }
-
 function Protected({children}:{children:React.ReactNode}) {
   const [ready,setReady]=useState(false); const [session,setSession]=useState<any>(null);
   useEffect(()=>{if(!supabase){setReady(true);return;} supabase.auth.getSession().then(({data})=>{setSession(data.session);setReady(true)}); const {data}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return()=>data.subscription.unsubscribe()},[]);
