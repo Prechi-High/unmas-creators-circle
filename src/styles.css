@@ -399,3 +399,195 @@ img,svg,video,canvas{max-width:100%;height:auto}
     width:calc(100% - 20px);
   }
 }
+
+
+/* Final mobile responsiveness pass */
+@media (max-width: 640px){
+  .nav{
+    align-items:center;
+    min-height:54px;
+  }
+  .nav .brand{
+    flex:1 1 auto;
+    min-width:0;
+    max-width:52%;
+  }
+  .nav .brand span{
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .nav-actions{
+    flex:0 0 auto;
+  }
+  .nav-actions .button-small{
+    white-space:nowrap;
+    padding:10px 12px;
+    font-size:12px;
+    min-height:42px;
+  }
+
+  .hero{
+    padding-top:52px;
+    padding-bottom:34px;
+  }
+  .hero h1{
+    font-size:clamp(38px,11vw,48px);
+    max-width:100%;
+    overflow-wrap:anywhere;
+  }
+  .hero-copy{
+    max-width:34rem;
+  }
+  .hero-actions{
+    align-items:stretch;
+  }
+  .hero-actions .button,
+  .hero-actions .text-link{
+    width:100%;
+    text-align:center;
+  }
+  .hero-actions .text-link{
+    padding:5px 4px;
+  }
+
+  .hero-card{
+    margin-top:38px;
+    width:100%;
+  }
+  .hero-card > div{
+    min-width:0;
+  }
+
+  .value-grid{
+    padding-top:10px;
+  }
+
+  .social-builder-head{
+    gap:10px;
+  }
+  .social-builder-head .button-small{
+    width:100%;
+  }
+
+  .public-nav,
+  .dash-header{
+    align-items:center;
+  }
+
+  .public-nav .brand,
+  .dash-header .brand{
+    max-width:70%;
+  }
+
+  .circle-hero{
+    padding-top:42px;
+  }
+
+  .circle-hero h1{
+    font-size:clamp(35px,10.5vw,46px);
+    overflow-wrap:anywhere;
+  }
+
+  .public-grid{
+    width:calc(100% - 24px);
+  }
+
+  .share-link-row{
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .dash-hero{
+    align-items:stretch;
+  }
+
+  .dash-hero > *{
+    min-width:0;
+    width:100%;
+  }
+
+  .share-box code{
+    max-width:100%;
+  }
+}
+
+@media (max-width: 420px){
+  .container,
+  .public-grid{
+    width:calc(100% - 20px);
+  }
+
+  .nav{
+    padding:10px 0;
+  }
+
+  .nav .brand{
+    gap:6px;
+    max-width:48%;
+  }
+
+  .nav .brand img{
+    width:28px;
+    height:28px;
+  }
+
+  .nav .brand span{
+    font-size:13px;
+  }
+
+  .nav-actions .button-small{
+    font-size:11px;
+    padding:9px 10px;
+    min-height:40px;
+  }
+
+  .hero{
+    padding-top:42px;
+  }
+
+  .hero h1{
+    font-size:38px;
+    line-height:.96;
+  }
+
+  .hero-copy{
+    font-size:15px;
+  }
+
+  .hero-card{
+    padding:18px;
+    border-radius:18px;
+  }
+
+  .hero-card h3{
+    font-size:20px;
+  }
+
+  .hero-progress strong{
+    font-size:22px;
+  }
+
+  .circle-hero h1{
+    font-size:36px;
+  }
+
+  .auth-card{
+    padding:20px 16px;
+  }
+
+  .social-row,
+  .social-row.custom-social{
+    grid-template-columns:1fr 38px;
+  }
+
+  .social-row select{
+    grid-column:1 / span 2;
+  }
+
+  .social-row input[type="number"]{
+    grid-column:1;
+  }
+
+  .social-row.custom-social input[type="text"]{
+    grid-column:1 / span 2;
+  }
+}
