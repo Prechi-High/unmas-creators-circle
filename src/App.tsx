@@ -47,6 +47,22 @@ type Creator = {
 function formatNumber(n: number) {
   return new Intl.NumberFormat("en-NG").format(n);
 }
+
+const INTEREST_PHRASES: Record<string,string> = {
+  "Track my routine": "track your routine",
+  "Discover products": "discover products",
+  "Learn from creators": "learn from creators",
+  "Join a community": "join a community",
+  "Share my experiences": "share your experiences",
+  "Discover brands": "discover brands",
+};
+
+function joinPurpose(interests: string[]) {
+  const phrases = interests.map((interest) => INTEREST_PHRASES[interest] || interest.toLowerCase()).filter(Boolean);
+  if (!phrases.length) return "get started with Unmask";
+  if (phrases.length === 2) return phrases.join(" and ");
+  return phrases.slice(0, -1).join(", ") + ", and " + phrases[phrases.length - 1];
+}
 const PUBLIC_CIRCLE_ORIGIN = "https://circle.unmaskers.live";
 const CREATOR_AUTH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-auth";
 async function creatorApi(action: string, body?: unknown) {
@@ -227,6 +243,7 @@ function PublicCircle() {
   const [submitted,setSubmitted]=useState(false);
   const [already,setAlready]=useState(false);
   const [sending,setSending]=useState(false);
+  const [shareCopied,setShareCopied]=useState(false);
 
   useEffect(()=>{
     let alive=true;
@@ -335,8 +352,34 @@ function PublicCircle() {
           {error&&<div className="error">{error}</div>}
           <button className="button button-primary button-block" disabled={sending}>{sending?"Joining…":"Join the Circle"}</button>
           <small className="fine-print">By joining, you agree to receive occasional updates from Unmask about your Circle and the launch.</small>
+
         </form></> : <div className="success">
-          <div className="success-icon">✓</div><div className="eyebrow">YOU'RE IN</div><h2>{already?"You're already on the list.":"Welcome to the Circle."}</h2><p>{already?"We found your email on this Circle already. You're still counted and we'll keep you updated.":"We've got your details. You'll receive a confirmation from Unmask, and we'll keep you posted as the Circle gets closer to launch."}</p><div className="success-card"><strong>{formatNumber(circle.member_count + (already?0:1))}</strong><span>people waiting with you</span></div><Link className="button button-dark button-block" to="/">Learn more about Unmask</Link>
+          <div className="success-icon">✓</div>
+          <div className="eyebrow">YOU'RE IN</div>
+          <h2>{already?"You're already on the list.":"You're in!"}</h2>
+          <p>{already
+            ? "Your place is still saved. Invite a few people to join you and help build the Circle."
+            : "You're officially part of " + circle.creator_name + "'s Circle. Invite people you know to join you and " + joinPurpose(form.interests) + " with Unmask."}</p>
+          <div className="success-card"><strong>{formatNumber(circle.member_count + (already?0:1))}</strong><span>people waiting with you</span></div>
+          <div className="share-card">
+            <span className="story-label">SHARE YOUR CIRCLE</span>
+            <strong>Invite people to join {circle.creator_name}'s Circle.</strong>
+            <p>Share this link with friends, followers, or anyone you want in the Circle.</p>
+            <div className="share-link-row">
+              <input value={PUBLIC_CIRCLE_ORIGIN + "/circle/" + circle.circle_slug} readOnly aria-label="Circle share link" />
+              <button className={shareCopied?"button button-dark":"button button-primary"} type="button" onClick={async()=>{
+                const link=PUBLIC_CIRCLE_ORIGIN + "/circle/" + circle.circle_slug;
+                try{
+                  await navigator.clipboard.writeText(link);
+                  setShareCopied(true);
+                  window.setTimeout(()=>setShareCopied(false),2200);
+                }catch{
+                  setError("Copy failed. Please copy the Circle link above.");
+                }
+              }}>{shareCopied?"Copied!":"Copy link"}</button>
+            </div>
+            <a className="text-link share-open-link" href={PUBLIC_CIRCLE_ORIGIN + "/circle/" + circle.circle_slug} target="_blank" rel="noreferrer">Open Circle link ↗</a>
+          </div>
         </div>}
       </div>
     </section>}
