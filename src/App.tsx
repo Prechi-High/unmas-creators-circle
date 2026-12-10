@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { supabase, supabaseConfigured } from "./lib/supabase";
-import logo from "./assets/unmask-logo-exact.webp";
+import logo from "./assets/unmask-logo.svg";
 
 const INTERESTS = [
   "Track my routine",
