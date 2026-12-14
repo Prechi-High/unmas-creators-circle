@@ -161,7 +161,7 @@ async function pollReplies() {
     greetingTimeout: 15000,
     socketTimeout: 20000,
   });
-  client.on("error", (error) => console.error("IMAP client error:", error?.code || "", error?.message || String(error)));
+  client.on("error", (error) => console.error("IMAP client event:", JSON.stringify({name:error?.name,code:error?.code,message:error?.message,responseText:error?.responseText,serverResponse:error?.serverResponse,command:error?.command,authenticationFailed:error?.authenticationFailed,stack:error?.stack})));
   let connected = false;
   let lock: { release: () => void } | null = null;
   try {
@@ -239,8 +239,10 @@ async function pollReplies() {
     }
     return { imported };
   } catch (error) {
-    console.error("IMAP reply polling failed:", error instanceof Error ? error.message : String(error));
-    throw new Error("IMAP reply check failed: " + (error instanceof Error ? error.message : String(error)));
+    const details = {name:(error as any)?.name,code:(error as any)?.code,message:(error as any)?.message,responseText:(error as any)?.responseText,serverResponse:(error as any)?.serverResponse,command:(error as any)?.command,authenticationFailed:(error as any)?.authenticationFailed,stack:(error as any)?.stack};
+    console.error("IMAP reply polling diagnostic:", JSON.stringify(details));
+    const reason = details.serverResponse || details.responseText || details.message || "Unknown IMAP error";
+    throw new Error("IMAP reply check failed: " + String(reason));
   } finally {
     try { lock?.release(); } catch {}
     if (connected) {
