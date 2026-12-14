@@ -126,7 +126,7 @@ async function pollReplies() {
     const readGreeting = new Uint8Array(8192);
     await socket.read(readGreeting);
     let tag = 1;
-    let out = await imapCommand(socket,`LOGIN "${user.replaceAll('"','')} " "${pass.replaceAll('"','')}"`,`A${tag++}`);
+    let out = await imapCommand(socket,`LOGIN "${user.replaceAll('"','')}" "${pass.replaceAll('"','')}"`,`A${tag++}`);
     if (!/OK/i.test(out)) throw new Error("IMAP login failed.");
     out = await imapCommand(socket,'SELECT "INBOX"',`A${tag++}`);
     if (!/OK/i.test(out)) throw new Error("Could not select inbox.");
@@ -229,7 +229,7 @@ async function handle(req: Request) {
 
   if (action === "test_smtp") {
     const to = String(body.to_email || "").trim();
-    if (!to || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)) throw new Error("Enter a valid test recipient email.");
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error("Enter a valid test recipient email.");
     const s = await settings();
     const user = Deno.env.get("SPACEMAIL_USER") || "";
     if (!user || !Deno.env.get("SPACEMAIL_PASSWORD")) throw new Error("SMTP credentials are not configured.");
