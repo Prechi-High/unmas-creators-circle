@@ -82,3 +82,29 @@ alter table public.outreach_messages enable row level security;
 alter table public.outreach_settings enable row level security;
 revoke all on table public.outreach_contacts,public.outreach_campaigns,public.outreach_campaign_recipients,public.outreach_messages,public.outreach_settings from anon,authenticated;
 grant select,insert,update,delete on table public.outreach_contacts,public.outreach_campaigns,public.outreach_campaign_recipients,public.outreach_messages,public.outreach_settings to service_role;
+
+create table if not exists public.outreach_cron_config (
+  id boolean primary key default true,
+  secret text not null,
+  updated_at timestamptz not null default now()
+);
+insert into public.outreach_cron_config(id,secret)
+values(true,encode(gen_random_bytes(32),'hex'))
+on conflict(id) do nothing;
+alter table public.outreach_cron_config enable row level security;
+revoke all on table public.outreach_cron_config from anon,authenticated;
+grant select on table public.outreach_cron_config to service_role;
+
+select cron.unschedule(jobid) from cron.job where jobname='unmask-creator-reply-poll';
+select cron.schedule(
+  'unmask-creator-reply-poll',
+  '*/5 * * * *',
+  $$select net.http_post(
+    url:='https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach',
+    headers:=jsonb_build_object(
+      'Content-Type','application/json',
+      'x-outreach-cron-secret',(select secret from public.outreach_cron_config where id=true)
+    ),
+    body:=jsonb_build_object('action','poll_replies')
+  ) as request_id;$$
+);
