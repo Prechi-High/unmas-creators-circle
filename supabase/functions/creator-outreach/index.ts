@@ -20,15 +20,14 @@ function json(data: unknown, status = 200) {
 
 async function verifyAdmin(email: string, password: string) {
   if (!email || !password) throw new Error("Admin credentials are required.");
-  const { data, error } = await db.schema("private").from("creator_circle_admins")
-    .select("email,password_hash,salt")
-    .eq("email", email.trim().toLowerCase())
-    .maybeSingle();
-  if (error || !data) throw new Error("Invalid admin credentials.");
-  const bytes = new TextEncoder().encode(String(data.salt) + password);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2,"0")).join("");
-  if (hash !== data.password_hash) throw new Error("Invalid admin credentials.");
+  // Reuse the same database-authentication RPC as the main Creator Circle admin.
+  // The admin table lives in the private schema, which is intentionally not
+  // exposed through PostgREST; querying it directly caused false login failures.
+  const { error } = await db.rpc("creator_circle_admin_overview", {
+    p_email: email.trim(),
+    p_password: password,
+  });
+  if (error) throw new Error("Invalid admin credentials.");
 }
 
 async function settings() {
