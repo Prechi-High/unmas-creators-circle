@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@7.0.3";
 import { simpleParser } from "npm:mailparser@3.7.4";
+import { ImapFlow } from "npm:imapflow@2.12.4";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -146,59 +147,108 @@ async function pollReplies() {
   const user = Deno.env.get("SPACEMAIL_USER") || "";
   const pass = Deno.env.get("SPACEMAIL_PASSWORD") || "";
   if (!user || !pass) throw new Error("IMAP credentials are not configured yet.");
-  if (user.trim().toLowerCase() !== "outreach@unmaskers.live") throw new Error("SPACEMAIL_USER must be set to outreach@unmaskers.live. Update that Supabase Edge Function secret before checking replies.");
-  const socket = await Deno.connectTls({hostname:host,port:993});
+  if (user.trim().toLowerCase() !== "outreach@unmaskers.live") {
+    throw new Error("SPACEMAIL_USER must be set to outreach@unmaskers.live. Update that Supabase Edge Function secret before checking replies.");
+  }
+
+  const client = new ImapFlow({
+    host,
+    port: 993,
+    secure: true,
+    auth: { user, pass },
+    logger: false,
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
+  });
+  client.on("error", (error) => console.error("IMAP client error:", error?.code || "", error?.message || String(error)));
+  let connected = false;
+  let lock: { release: () => void } | null = null;
   try {
-    const decoder = new TextDecoder();
-    const readGreeting = new Uint8Array(8192);
-    await Promise.race([socket.read(readGreeting), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("IMAP server greeting timed out after 12 seconds.")), 12000))]);
-    console.log("IMAP server greeting received.");
-    let tag = 1;
-    let out = await imapCommand(socket,`LOGIN "${user.replaceAll('"','')}" "${pass.replaceAll('"','')}"`,`A${tag++}`);
-    if (!/A1 OK/i.test(out)) throw new Error("IMAP login failed: " + out.slice(-500));
-    console.log("IMAP login successful.");
-    out = await imapCommand(socket,'SELECT "INBOX"',`A${tag++}`);
-    if (!/A2 OK/i.test(out)) throw new Error("Could not select inbox: " + out.slice(-500));
-    console.log("IMAP inbox selected.");
-    out = await imapCommand(socket,'SEARCH ALL',`A${tag++}`);
-    console.log("IMAP SEARCH completed.");
-    const match = out.match(/\* SEARCH(?:\s+([0-9 ]+))?/);
-    const ids = match?.[1]?.trim() ? match[1].trim().split(/\s+/).filter(Boolean) : [];
+    console.log("Connecting to Spacemail IMAP using ImapFlow.");
+    await client.connect();
+    connected = true;
+    console.log("Spacemail IMAP authentication successful.");
+    lock = await client.getMailboxLock("INBOX");
+    console.log("Spacemail INBOX opened; message count:", client.mailbox?.exists ?? 0);
+
+    const uids = await client.search({ all: true }, { uid: true });
+    if (!uids || !uids.length) return { imported: 0 };
+    const recentUids = uids.slice(-50);
+    const messages = await client.fetchAll(recentUids, { source: true, uid: true }, { uid: true });
     let imported = 0;
-    for (const id of ids.slice(-50)) {
-      const fetched = await imapCommand(socket,`FETCH ${id} BODY.PEEK[]`,`A${tag++}`);
-      const start = fetched.indexOf("BODY[]");
-      const raw = start >= 0 ? fetched.slice(start) : fetched;
-      const parsed = await simpleParser(raw);
+
+    for (const message of messages) {
+      if (!message.source) continue;
+      const parsed = await simpleParser(message.source);
       const from = parsed.from?.value?.[0]?.address || "";
       if (!from) continue;
-      const messageId = parsed.messageId || `imap:${id}:${parsed.date?.toISOString() || ""}`;
-      const { data: existing } = await db.from("outreach_messages").select("id").eq("provider_message_id",messageId).maybeSingle();
+      const messageId = parsed.messageId || `imap:${message.uid}:${parsed.date?.toISOString() || ""}`;
+      const { data: existing } = await db.from("outreach_messages").select("id").eq("provider_message_id", messageId).maybeSingle();
       if (existing) continue;
-      const { data: contact } = await db.from("outreach_contacts").select("id,full_name,email,tags,status").eq("email",from.toLowerCase()).maybeSingle();
+
+      const { data: contact } = await db.from("outreach_contacts").select("id,full_name,email,tags,status").eq("email", from.toLowerCase()).maybeSingle();
       let contactId = contact?.id;
       if (!contactId) {
-        const inserted = await db.from("outreach_contacts").insert({email:from.toLowerCase(),full_name:parsed.from?.value?.[0]?.name||null,source:"reply",tags:["replied"],status:"replied"}).select("id").single();
+        const inserted = await db.from("outreach_contacts").insert({
+          email: from.toLowerCase(),
+          full_name: parsed.from?.value?.[0]?.name || null,
+          source: "reply",
+          tags: ["replied"],
+          status: "replied",
+        }).select("id").single();
+        if (inserted.error) throw new Error("Could not save replying creator: " + inserted.error.message);
         contactId = inserted.data?.id;
       } else {
-        const tags = Array.from(new Set([...(contact.tags||[]),"replied"]));
-        await db.from("outreach_contacts").update({status:"replied",tags,updated_at:new Date().toISOString()}).eq("id",contactId);
+        const tags = Array.from(new Set([...(contact.tags || []), "replied"]));
+        const { error } = await db.from("outreach_contacts").update({
+          status: "replied",
+          tags,
+          updated_at: new Date().toISOString(),
+        }).eq("id", contactId);
+        if (error) throw new Error("Could not update replying creator: " + error.message);
       }
-      const ai = await analyzeReply(parsed.subject||"", parsed.text||"").catch(()=>({label:"other",confidence:0,summary:"AI analysis unavailable."}));
-      await db.from("outreach_messages").insert({
-        contact_id:contactId,direction:"inbound",provider_message_id:messageId,
-        in_reply_to:parsed.inReplyTo||null,thread_key:parsed.references?.join(" ")||parsed.inReplyTo||messageId,
-        subject:parsed.subject||"",body_text:parsed.text||"",body_html:parsed.html||null,from_email:from,
-        to_email:user,received_at:(parsed.date||new Date()).toISOString(),ai_label:ai.label||"other",
-        ai_summary:ai.summary||null,ai_confidence:Number(ai.confidence||0),ai_analyzed_at:new Date().toISOString()
+
+      const ai = await analyzeReply(parsed.subject || "", parsed.text || "").catch(() => ({
+        label: "other",
+        confidence: 0,
+        summary: "AI analysis unavailable.",
+      }));
+      const { error: messageError } = await db.from("outreach_messages").insert({
+        contact_id: contactId,
+        direction: "inbound",
+        provider_message_id: messageId,
+        in_reply_to: parsed.inReplyTo || null,
+        thread_key: parsed.references?.join(" ") || parsed.inReplyTo || messageId,
+        subject: parsed.subject || "",
+        body_text: parsed.text || "",
+        body_html: parsed.html || null,
+        from_email: from,
+        to_email: user,
+        received_at: (parsed.date || new Date()).toISOString(),
+        ai_label: ai.label || "other",
+        ai_summary: ai.summary || null,
+        ai_confidence: Number(ai.confidence || 0),
+        ai_analyzed_at: new Date().toISOString(),
       });
+      if (messageError) throw new Error("Could not save incoming reply: " + messageError.message);
+
       await telegram(`📩 Creator reply from ${from}\nLabel: ${ai.label || "other"}\n${ai.summary || "New reply received."}`);
-      await imapCommand(socket,`STORE ${id} +FLAGS (\\Seen)`,`A${tag++}`);
+      await client.messageFlagsAdd(message.uid, ["\\Seen"], { uid: true });
       imported++;
     }
-    await imapCommand(socket,'LOGOUT',`A${tag++}`);
-    return {imported};
-  } finally { try { socket.close(); } catch {} }
+    return { imported };
+  } catch (error) {
+    console.error("IMAP reply polling failed:", error instanceof Error ? error.message : String(error));
+    throw new Error("IMAP reply check failed: " + (error instanceof Error ? error.message : String(error)));
+  } finally {
+    try { lock?.release(); } catch {}
+    if (connected) {
+      try { await client.logout(); } catch { try { client.close(); } catch {} }
+    } else {
+      try { client.close(); } catch {}
+    }
+  }
 }
 
 async function handle(req: Request) {
