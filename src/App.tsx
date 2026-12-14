@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { supabase, supabaseConfigured } from "./lib/supabase";
+import AdminOutreach from "./AdminOutreach";
 const logo = "/unmask-logo-exact.svg";
 
 const INTERESTS = [
@@ -533,7 +534,7 @@ export default function App(){
     <Route path="/signup" element={<Signup/>}/>
     <Route path="/login" element={<Login/>}/>
     <Route path="/circle/:slug" element={<PublicCircle/>}/>
-    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/admin" element={<Admin/>}/>
+    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin/outreach" element={<AdminOutreach/>}/>
     <Route path="*" element={<Navigate to="/" replace/>}/>
   </Routes>;
 }
