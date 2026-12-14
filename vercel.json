@@ -19,6 +19,10 @@
     {
       "source": "/admin",
       "destination": "/index.html"
+    },
+    {
+      "source": "/admin/outreach",
+      "destination": "/index.html"
     }
   ]
 }
