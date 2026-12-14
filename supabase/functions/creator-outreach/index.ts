@@ -103,14 +103,40 @@ function parseAi(raw: string) {
 async function imapCommand(socket: Deno.TlsConn, command: string, tag: string) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  await socket.write(encoder.encode(`${tag} ${command}\r\n`));
+  const payload = encoder.encode(`${tag} ${command}\r\n`);
+  let offset = 0;
+  while (offset < payload.length) {
+    const written = await socket.write(payload.subarray(offset));
+    if (!written) throw new Error(`IMAP connection closed while sending ${command.split(" ")[0]}.`);
+    offset += written;
+  }
   let output = "";
   const buffer = new Uint8Array(65536);
+  const deadline = Date.now() + 12000;
   while (!output.includes(`\r\n${tag} `) && !output.includes(`\n${tag} `)) {
-    const n = await socket.read(buffer);
-    if (n === null) break;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      const diagnostic = output.replace(/[\r\n]+/g, " ").slice(-700);
+      throw new Error(`IMAP ${command.split(" ")[0]} response timed out after 12 seconds (tag ${tag}). Server response received: ${diagnostic || "[no response bytes]"}. Verify the outreach mailbox password and IMAP access in Spacemail.`);
+    }
+    let timer: number | undefined;
+    let n: number | null;
+    try {
+      n = await Promise.race([
+        socket.read(buffer),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("IMAP read deadline reached")), remaining); })
+      ]);
+    } catch (error) {
+      if (error instanceof Error && error.message === "IMAP read deadline reached") {
+        const diagnostic = output.replace(/[\r\n]+/g, " ").slice(-700);
+        throw new Error(`IMAP ${command.split(" ")[0]} response timed out after 12 seconds (tag ${tag}). Server response received: ${diagnostic || "[no response bytes]"}. Verify the outreach mailbox password and IMAP access in Spacemail.`);
+      }
+      throw error;
+    } finally { if (timer !== undefined) clearTimeout(timer); }
+    if (n === null) throw new Error(`IMAP server closed the connection during ${command.split(" ")[0]}. Server response: ${output.replace(/[\r\n]+/g, " ").slice(-700)}`);
+    if (n === 0) continue;
     output += decoder.decode(buffer.subarray(0,n), {stream:true});
-    if (output.length > 3000000) break;
+    if (output.length > 3000000) throw new Error("IMAP response exceeded 3 MB.");
   }
   return output;
 }
@@ -120,17 +146,22 @@ async function pollReplies() {
   const user = Deno.env.get("SPACEMAIL_USER") || "";
   const pass = Deno.env.get("SPACEMAIL_PASSWORD") || "";
   if (!user || !pass) throw new Error("IMAP credentials are not configured yet.");
+  if (user.trim().toLowerCase() !== "outreach@unmaskers.live") throw new Error("SPACEMAIL_USER must be set to outreach@unmaskers.live. Update that Supabase Edge Function secret before checking replies.");
   const socket = await Deno.connectTls({hostname:host,port:993});
   try {
     const decoder = new TextDecoder();
     const readGreeting = new Uint8Array(8192);
-    await socket.read(readGreeting);
+    await Promise.race([socket.read(readGreeting), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("IMAP server greeting timed out after 12 seconds.")), 12000))]);
+    console.log("IMAP server greeting received.");
     let tag = 1;
     let out = await imapCommand(socket,`LOGIN "${user.replaceAll('"','')}" "${pass.replaceAll('"','')}"`,`A${tag++}`);
-    if (!/OK/i.test(out)) throw new Error("IMAP login failed.");
+    if (!/A1 OK/i.test(out)) throw new Error("IMAP login failed: " + out.slice(-500));
+    console.log("IMAP login successful.");
     out = await imapCommand(socket,'SELECT "INBOX"',`A${tag++}`);
-    if (!/OK/i.test(out)) throw new Error("Could not select inbox.");
-    out = await imapCommand(socket,'SEARCH UNSEEN',`A${tag++}`);
+    if (!/A2 OK/i.test(out)) throw new Error("Could not select inbox: " + out.slice(-500));
+    console.log("IMAP inbox selected.");
+    out = await imapCommand(socket,'SEARCH ALL',`A${tag++}`);
+    console.log("IMAP SEARCH completed.");
     const match = out.match(/\* SEARCH(?:\s+([0-9 ]+))?/);
     const ids = match?.[1]?.trim() ? match[1].trim().split(/\s+/).filter(Boolean) : [];
     let imported = 0;
