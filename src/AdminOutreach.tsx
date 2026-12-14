@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 const OUTREACH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach";
-type Tab = "overview" | "replies" | "templates" | "telegram" | "settings";
+type Tab = "overview" | "replies" | "templates" | "telegram" | "automation" | "settings";
 type Account = { id:string; telegram_user_id:string; display_name:string|null; enabled:boolean; created_at:string };
 type Template = { id:string; name:string; tags:string[]; subject:string|null; body_text:string; is_active:boolean };
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
@@ -123,7 +123,7 @@ export default function AdminOutreach(){
     <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><button className="ao-btn" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className="ao-wrap">
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
-      <nav className="ao-tabs">{(["overview","replies","templates","telegram","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
+      <nav className="ao-tabs">{(["overview","replies","templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
 
       {tab==="overview"&&<section>
         <div className="ao-grid">
@@ -180,6 +180,33 @@ export default function AdminOutreach(){
             <button className="ao-btn primary" onClick={saveSettings} disabled={busy}>Save Telegram settings</button>
             <button className="ao-btn" onClick={async()=>{const id=accounts.find(a=>a.enabled)?.telegram_user_id||"";if(!id)return fail(new Error("Add an allowed Telegram account first."));const d=await act("test_telegram",{chat_id:id});ok(d.webhook?"Telegram test delivered and webhook configured.":"Telegram test completed.");}}>Test allowed account</button>
           </div>
+        </div>
+      </section>}
+
+      {tab==="automation"&&<section className="ao-two">
+        <div className="ao-card">
+          <div className="ao-kicker">REPLY AUTOMATION</div>
+          <h2>How should Unmask handle creator replies?</h2>
+          <p className="ao-muted">Choose whether every AI-generated follow-up waits for your approval or is sent automatically.</p>
+          <label className="ao-switch" style={{marginTop:18}}>
+            <span><strong>Auto-approve AI replies</strong><br/><small className="ao-muted">When OFF, every suggested response is sent to you for approval first. When ON, matching responses can be sent automatically.</small></span>
+            <input type="checkbox" checked={Boolean(settings.telegram_auto_approve)} onChange={e=>setSettings({...settings,telegram_auto_approve:e.target.checked})}/>
+          </label>
+          <div className={settings.telegram_auto_approve?"ao-alert":"ao-ok"} style={{marginTop:16}}>
+            {settings.telegram_auto_approve ? "AUTO-APPROVAL IS ON — AI-selected replies may be sent automatically." : "MANUAL APPROVAL IS ON — nothing is sent automatically until you approve it."}
+          </div>
+          <button className="ao-btn primary" onClick={saveSettings} disabled={busy}>Save automation setting</button>
+        </div>
+        <div className="ao-card">
+          <div className="ao-kicker">WORKFLOW</div>
+          <h2>Reply process</h2>
+          <ol className="ao-muted" style={{lineHeight:1.9,paddingLeft:22}}>
+            <li>Creator replies to an outreach email.</li>
+            <li>AI classifies the message and explains what the creator wants.</li>
+            <li>AI selects the best tagged response template.</li>
+            <li><strong>Manual mode:</strong> you receive the suggestion and approve/reject it.</li>
+            <li><strong>Auto mode:</strong> the approved rule sends the matching follow-up automatically.</li>
+          </ol>
         </div>
       </section>}
 
