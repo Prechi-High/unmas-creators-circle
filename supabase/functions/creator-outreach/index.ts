@@ -227,6 +227,24 @@ async function handle(req: Request) {
     return {deleted:true};
   }
 
+  if (action === "test_smtp") {
+    const to = String(body.to_email || "").trim();
+    if (!to || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)) throw new Error("Enter a valid test recipient email.");
+    const s = await settings();
+    const user = Deno.env.get("SPACEMAIL_USER") || "";
+    if (!user || !Deno.env.get("SPACEMAIL_PASSWORD")) throw new Error("SMTP credentials are not configured.");
+    const transport = smtpTransport();
+    await transport.verify();
+    const info = await transport.sendMail({
+      from: `Unmask Creator Outreach <${user}>`,
+      to,
+      subject: "Unmask Creator Outreach — SMTP connection test",
+      text: "This is a test message confirming that Unmask Creator Outreach can send email through your Spaceship mailbox. No creator campaign has been sent.",
+      html: "<p>This is a test message confirming that <strong>Unmask Creator Outreach</strong> can send email through your Spaceship mailbox.</p><p>No creator campaign has been sent.</p>",
+    });
+    return { ok: true, to, from: user, message_id: info.messageId, verified: true };
+  }
+
   if (action === "send_campaign") {
     const ids = Array.isArray(body.contact_ids) ? body.contact_ids : [];
     if (!ids.length) throw new Error("Select at least one recipient.");
