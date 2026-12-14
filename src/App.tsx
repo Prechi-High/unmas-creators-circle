@@ -468,10 +468,13 @@ function Admin() {
  async function deleteCircle(id:string,name:string){
   if(!window.confirm(`Delete ${name}'s Circle? This permanently removes the Circle, its members, and creator account. This cannot be undone.`)) return;
   setLoading(true);setError("");
-  const {data,error}=await supabase!.rpc("creator_circle_admin_delete",{p_email:email.trim(),p_password:password,p_creator_id:id});
-  setLoading(false);
-  if(error||!data){setError(error?.message||"Could not delete Circle.");return;}
-  setData(prev=>prev?({...prev,creator_count:Math.max(0,prev.creator_count-1),creators:prev.creators.filter(c=>c.id!==id)}):prev);
+  try{
+    const response=await fetch("https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach?action=delete_circle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete_circle",admin_email:email.trim(),admin_password:password,creator_id:id})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"Could not delete Circle.");
+    setData(prev=>prev?({...prev,creator_count:Math.max(0,prev.creator_count-1),creators:prev.creators.filter(c=>c.id!==id)}):prev);
+  }catch(err){setError(err instanceof Error?err.message:"Could not delete Circle.");}
+  finally{setLoading(false);}
  } 
  async function login(e:React.FormEvent){
   e.preventDefault();setLoading(true);setError("");
