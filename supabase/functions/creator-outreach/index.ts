@@ -181,8 +181,13 @@ async function pollReplies() {
     for (const message of messages) {
       if (!message.source) continue;
       const parsed = await simpleParser(message.source);
-      const from = parsed.from?.value?.[0]?.address || "";
+      const from = (parsed.from?.value?.[0]?.address || "").trim().toLowerCase();
       if (!from) continue;
+      // Ignore mailbox-provider onboarding/system messages; these are not creator replies.
+      if (from === user.trim().toLowerCase() || from === "hello@spacemail.com") {
+        console.log("Skipping mailbox system/self message:", from);
+        continue;
+      }
       const messageId = parsed.messageId || `imap:${message.uid}:${parsed.date?.toISOString() || ""}`;
       const { data: existing } = await db.from("outreach_messages").select("id").eq("provider_message_id", messageId).maybeSingle();
       if (existing) continue;
@@ -219,7 +224,7 @@ async function pollReplies() {
         direction: "inbound",
         provider_message_id: messageId,
         in_reply_to: parsed.inReplyTo || null,
-        thread_key: parsed.references?.join(" ") || parsed.inReplyTo || messageId,
+        thread_key: (Array.isArray(parsed.references) ? parsed.references.join(" ") : (typeof parsed.references === "string" ? parsed.references : "")) || parsed.inReplyTo || messageId,
         subject: parsed.subject || "",
         body_text: parsed.text || "",
         body_html: parsed.html || null,
