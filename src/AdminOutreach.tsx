@@ -8,7 +8,7 @@ type Pending = { id:string; suggested_subject:string|null; suggested_body:string
 type Analytics = { inbound:number; outbound:number; replied_contacts:number; campaigns_sent:number; booked_calls:number; pending_approvals:number };
 type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
 
-const css = String.raw\`
+const css = String.raw`
 .ao{min-height:100vh;background:#f7f4f3;color:#201c1d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .ao *{box-sizing:border-box}.ao button,.ao input,.ao textarea,.ao select{font:inherit}
 .ao-head{background:#fff;border-bottom:1px solid #e7e0df;position:sticky;top:0;z-index:10}.ao-head-in{max-width:1180px;margin:auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px}
@@ -23,7 +23,7 @@ const css = String.raw\`
 .ao-login{max-width:460px;margin:80px auto;padding:24px}.ao-login .ao-card{padding:26px}.ao-empty{padding:30px;text-align:center;color:#766f6f}
 @media(max-width:800px){.ao-grid{grid-template-columns:1fr 1fr}.ao-two{grid-template-columns:1fr}.ao-wrap{padding:20px 14px 50px}.ao-head-in{padding:15px 14px}}
 @media(max-width:520px){.ao-grid{grid-template-columns:1fr}}
-\`;
+`;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
   const response = await fetch(OUTREACH_URL + "?action=" + encodeURIComponent(action), {
