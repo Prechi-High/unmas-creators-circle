@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { supabase, supabaseConfigured } from "./lib/supabase";
+import AdminOutreach from "./AdminOutreach";
 const logo = "/unmask-logo-exact.svg";
 
 const INTERESTS = [
@@ -464,6 +465,14 @@ function Admin() {
  const [data,setData]=useState<AdminOverview|null>(null);
  const [error,setError]=useState("");
  const [loading,setLoading]=useState(false);
+ async function deleteCircle(id:string,name:string){
+  if(!window.confirm(`Delete ${name}'s Circle? This permanently removes the Circle, its members, and creator account. This cannot be undone.`)) return;
+  setLoading(true);setError("");
+  const {data,error}=await supabase!.rpc("creator_circle_admin_delete",{p_email:email.trim(),p_password:password,p_creator_id:id});
+  setLoading(false);
+  if(error||!data){setError(error?.message||"Could not delete Circle.");return;}
+  setData(prev=>prev?({...prev,creator_count:Math.max(0,prev.creator_count-1),creators:prev.creators.filter(c=>c.id!==id)}):prev);
+ } 
  async function login(e:React.FormEvent){
   e.preventDefault();setLoading(true);setError("");
   const {data,error}=await supabase!.rpc("creator_circle_admin_overview",{p_email:email.trim(),p_password:password});
@@ -481,7 +490,7 @@ function Admin() {
   </form>
  </AuthLayout>;
  return <AppShell><main className="dashboard-page">
-  <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask"/><span>Creator Circle Admin</span></Link><button className="ghost-button" onClick={()=>{setData(null);setPassword("");}}>Sign out</button></header>
+  <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask"/><span>Creator Circle Admin</span></Link><div className="dash-actions"><Link className="outline-button" to="/admin/outreach">Creator outreach</Link><button className="ghost-button" onClick={()=>{setData(null);setPassword("");}}>Sign out</button></div></header>
   <section className="container dash-hero"><div><div className="eyebrow">UNMASK • ADMIN OVERVIEW</div><h1>Creator network</h1><p>Live performance across all creator Circles.</p></div></section>
   <section className="container dash-grid">
    <div className="metric-card dark"><span className="metric-label">FOUNDING CREATORS</span><strong>{formatNumber(data.creator_count)}</strong><p>active Circle accounts</p></div>
@@ -497,8 +506,8 @@ function Admin() {
   </section>
   <section className="container dash-lower">
    <div className="panel"><div className="panel-head"><div><span className="story-label">ALL CREATORS</span><h2>Circle performance</h2></div></div>
-    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Creator</th><th>Audience</th><th>Waiting</th><th>Target</th><th>Progress</th><th>Circle</th></tr></thead><tbody>
-    {data.creators.map(c=><tr key={c.id}><td><strong>{c.creator_name}</strong><small>{c.handle||"—"}</small></td><td>{formatNumber(c.follower_count)}</td><td>{formatNumber(c.member_count)}</td><td>{formatNumber(c.target_count)}</td><td><span className="admin-progress">{c.progress}%</span></td><td><a href={`/circle/${c.circle_slug}`} target="_blank" rel="noreferrer">Open ↗</a></td></tr>)}
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Creator</th><th>Audience</th><th>Waiting</th><th>Target</th><th>Progress</th><th>Circle</th><th>Manage</th></tr></thead><tbody>
+    {data.creators.map(c=><tr key={c.id}><td><strong>{c.creator_name}</strong><small>{c.handle||"—"}</small></td><td>{formatNumber(c.follower_count)}</td><td>{formatNumber(c.member_count)}</td><td>{formatNumber(c.target_count)}</td><td><span className="admin-progress">{c.progress}%</span></td><td><a href={`/circle/${c.circle_slug}`} target="_blank" rel="noreferrer">Open ↗</a></td><td><button className="ghost-button" style={{color:"#9a1c2f"}} onClick={()=>deleteCircle(c.id,c.creator_name)} disabled={loading}>Delete</button></td></tr>)}
     </tbody></table></div>
    </div>
    <div className="panel"><div className="panel-head"><div><span className="story-label">RECENT ACTIVITY</span><h2>Latest joins</h2></div></div>
@@ -533,7 +542,7 @@ export default function App(){
     <Route path="/signup" element={<Signup/>}/>
     <Route path="/login" element={<Login/>}/>
     <Route path="/circle/:slug" element={<PublicCircle/>}/>
-    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/admin" element={<Admin/>}/>
+    <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin/outreach" element={<AdminOutreach onBack={()=>window.history.back()}/>}/>
     <Route path="*" element={<Navigate to="/" replace/>}/>
   </Routes>;
 }
