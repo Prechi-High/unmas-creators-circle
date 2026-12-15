@@ -114,7 +114,9 @@ export default function AdminOutreach(){
         api("outreach_analytics",auth),api("list_pending_replies",auth),api("list_reply_templates",auth),
         api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300})
       ]);
-      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);setUnread(new Set((results[7].messages||[]).filter((m:any)=>m.direction==="inbound").map((m:any)=>m.contact_id||m.from_email).filter(Boolean)));setSignedIn(true);
+      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);
+      const latestByKey=new Map<string,any>();for(const m of (results[7].messages||[])){const k=String(m.contact_id||m.from_email||m.to_email||"").toLowerCase();const prev=latestByKey.get(k);if(!prev||new Date(m.received_at).getTime()>new Date(prev.received_at).getTime())latestByKey.set(k,m);}
+      setUnread(new Set([...latestByKey.entries()].filter(([,m])=>m.direction==="inbound").map(([k])=>k).filter(Boolean)));setSignedIn(true);
     }catch(e){fail(e);setSignedIn(false)}finally{setBusy(false)}
   }
   async function act(action:string,extra:Record<string,unknown>={},message?:string){
@@ -317,12 +319,17 @@ function MessageCenter(props:{
    }
    return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]}))
      .sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime())
-     .filter(c=>{const q=messageSearch.trim().toLowerCase();const matches=!q||[c.email,c.name,c.latest.subject,c.latest.body_text].some(v=>String(v||"").toLowerCase().includes(q));const unreadMatch=messageView!=="unread"||unread.has(c.key);const sentMatch=messageView!=="sent"||c.latest.direction==="outbound";return matches&&unreadMatch&&sentMatch;});
+     .filter(c=>{const q=messageSearch.trim().toLowerCase();const matches=!q||[c.email,c.name,c.latest.subject,c.latest.body_text].some(v=>String(v||"").toLowerCase().includes(q));const unreadMatch=messageView!=="unread"||unread.has(c.key);const sentMatch=messageView!=="sent"||c.messages.some(m=>m.direction==="outbound");return matches&&unreadMatch&&sentMatch;});
  },[messages,showTests,messageSearch,messageView,unread]);
- const selected=conversations.find(c=>c.key===selectedConversation)||null;
+ const allConversations=useMemo(()=>{
+   const map=new Map<string,{key:string;email:string;name:string;messages:Message[];latest:Message}>();
+   for(const m of messages){if(!showTests&&isTest(m))continue;const key=(m.contact_id||emailFor(m)).toLowerCase();if(!key)continue;const existing=map.get(key);if(existing)existing.messages.push(m);else map.set(key,{key,email:emailFor(m),name:m.contact?.full_name||emailFor(m),messages:[m],latest:m});}
+   return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]})).sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime());
+ },[messages,showTests]);
+ const selected=allConversations.find(c=>c.key===selectedConversation)||null;
  useEffect(()=>{if(selected&&selected.messages.length){requestAnimationFrame(()=>messageEndRef.current?.scrollIntoView({block:"end"}));}},[selectedConversation,messages.length]);
  useEffect(()=>{if(!selectedConversation&&conversations.length===0)return; if(selectedConversation&&!conversations.some(c=>c.key===selectedConversation))setSelectedConversation(null)},[conversations.length,selectedConversation]);
- function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];if(!composer.subject)setComposer({subject:last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"),body:""});}
+ function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];setComposer({subject:last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"),body:""});}
  function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
  function time(v:string){return new Date(v).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
  function date(v:string){const d=new Date(v),now=new Date();return d.toDateString()===now.toDateString()?time(v):d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})}
