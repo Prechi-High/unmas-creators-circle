@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const OUTREACH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach";
 type Tab = "overview" | "messages" | "replies" | "templates" | "telegram" | "automation" | "settings";
@@ -24,6 +24,46 @@ const css = String.raw`
 .ao-login{max-width:460px;margin:80px auto;padding:24px}.ao-login .ao-card{padding:26px}.ao-empty{padding:30px;text-align:center;color:#766f6f}
 @media(max-width:800px){.ao-grid{grid-template-columns:1fr 1fr}.ao-two{grid-template-columns:1fr}.ao-wrap{padding:20px 14px 50px}.ao-head-in{padding:15px 14px}}
 @media(max-width:520px){.ao-grid{grid-template-columns:1fr}}
+
+.ao-wrap-messages{max-width:none;padding:0 24px 24px;height:calc(100vh - 88px);overflow:hidden;display:flex;flex-direction:column}
+.ao-wrap-messages .ao-tabs{flex:0 0 auto;margin:16px 0 12px}
+.msg-app{min-height:0;flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);background:#fff;border:1px solid #e7e0df;overflow:hidden}
+.msg-list{min-width:0;border-right:1px solid #e7e0df;display:flex;flex-direction:column;background:#fff}
+.msg-list-head{padding:16px;border-bottom:1px solid #e7e0df}
+.msg-search{width:100%;border:1px solid #d8cfcd;border-radius:10px;padding:10px 12px;background:#faf8f7;outline:none}
+.msg-filters{display:flex;gap:5px;margin-top:10px}
+.msg-filter{border:0;background:transparent;color:#6f6767;padding:7px 9px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer}
+.msg-filter.active{background:#f3e9eb;color:#750018}
+.msg-test{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#766f6f}
+.msg-test input{accent-color:#750018}
+.msg-list-scroll{overflow:auto;min-height:0;flex:1}
+.msg-conv{width:100%;border:0;border-bottom:1px solid #f0e9e7;background:#fff;text-align:left;padding:13px 14px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;cursor:pointer}
+.msg-conv:hover{background:#faf7f6}.msg-conv.selected{background:#f6ecee}
+.msg-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#eee5e5;color:#750018;font-weight:800}
+.msg-conv-main{min-width:0}.msg-conv-top{display:flex;justify-content:space-between;gap:8px}.msg-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-preview{font-size:12px;color:#766f6f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.msg-time{font-size:10px;color:#8b8383;white-space:nowrap}.msg-unread{width:8px;height:8px;border-radius:50%;background:#750018;align-self:center}
+.msg-view{min-width:0;display:flex;flex-direction:column;background:#fbfaf9}
+.msg-view-head{padding:14px 18px;border-bottom:1px solid #e7e0df;background:#fff;display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.msg-back{display:none;border:0;background:transparent;font-size:20px;padding:4px;cursor:pointer}
+.msg-view-title{min-width:0}.msg-view-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-view-title span{display:block;color:#766f6f;font-size:12px;margin-top:2px}
+.msg-thread{min-height:0;flex:1;overflow:auto;padding:22px 22px 16px;display:flex;flex-direction:column;gap:12px}
+.msg-empty{margin:auto;text-align:center;color:#766f6f}.msg-empty strong{display:block;color:#4f4949;margin-bottom:5px}
+.msg-bubble-row{display:flex}.msg-bubble-row.inbound{justify-content:flex-start}.msg-bubble-row.outbound{justify-content:flex-end}
+.msg-bubble{max-width:min(720px,78%);padding:10px 12px;border-radius:15px;background:#eeeae8;color:#292526;white-space:pre-wrap;line-height:1.48;font-size:14px}
+.msg-bubble-row.outbound .msg-bubble{background:#750018;color:#fff;border-bottom-right-radius:5px}.msg-bubble-row.inbound .msg-bubble{border-bottom-left-radius:5px}
+.msg-meta{font-size:10px;opacity:.7;margin-top:7px;display:flex;gap:7px;justify-content:flex-end}.msg-quote-toggle{border:0;background:transparent;color:inherit;text-decoration:underline;opacity:.8;font-size:11px;padding:0;cursor:pointer;margin-bottom:7px}
+.msg-composer{flex:0 0 auto;border-top:1px solid #e7e0df;background:#fff;padding:10px 14px}
+.msg-subject{width:100%;border:0;border-bottom:1px solid #eee7e5;padding:6px 4px 9px;outline:none;font-size:12px}
+.msg-compose-row{display:flex;align-items:flex-end;gap:8px;margin-top:6px}.msg-compose-row textarea{flex:1;min-height:42px;max-height:140px;resize:none;border:0;outline:none;padding:8px 4px;line-height:1.4}.msg-send{flex:0 0 auto}
+@media(max-width:800px){
+ .ao-wrap-messages{padding:0;height:calc(100vh - 76px)}
+ .ao-wrap-messages .ao-tabs{padding:0 12px;margin:10px 0}
+ .msg-app{border-left:0;border-right:0;border-radius:0;grid-template-columns:1fr}
+ .msg-list{border-right:0}.msg-view{display:none}
+ .msg-app.thread-open .msg-list{display:none}.msg-app.thread-open .msg-view{display:flex}
+ .msg-back{display:block}.msg-thread{padding:16px 12px}.msg-bubble{max-width:88%}
+}
+@media(min-width:801px){.msg-list{display:flex!important}.msg-view{display:flex!important}}
 `;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
@@ -51,6 +91,13 @@ export default function AdminOutreach(){
   const [messages,setMessages]=useState<Message[]>([]);
   const [messageFilter,setMessageFilter]=useState<"all"|"inbound"|"outbound">("all");
   const [messageSearch,setMessageSearch]=useState("");
+  const [messageView,setMessageView]=useState<"all"|"unread"|"sent">("all");
+  const [selectedConversation,setSelectedConversation]=useState<string|null>(null);
+  const [showTests,setShowTests]=useState(false);
+  const [unread,setUnread]=useState<Set<string>>(new Set());
+  const [expandedQuotes,setExpandedQuotes]=useState<Set<string>>(new Set());
+  const [composer,setComposer]=useState({subject:"",body:""});
+  const messageEndRef=useRef<HTMLDivElement|null>(null);
   const [settings,setSettings]=useState<any>({});
   const [bot,setBot]=useState<any>(null);
   const [newAccount,setNewAccount]=useState({telegram_user_id:"",display_name:""});
@@ -67,7 +114,7 @@ export default function AdminOutreach(){
         api("outreach_analytics",auth),api("list_pending_replies",auth),api("list_reply_templates",auth),
         api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300})
       ]);
-      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setSignedIn(true);
+      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);setUnread(new Set((results[7].messages||[]).filter((m:any)=>m.direction==="inbound").map((m:any)=>m.contact_id||m.from_email).filter(Boolean)));setSignedIn(true);
     }catch(e){fail(e);setSignedIn(false)}finally{setBusy(false)}
   }
   async function act(action:string,extra:Record<string,unknown>={},message?:string){
@@ -125,7 +172,7 @@ export default function AdminOutreach(){
 
   return <div className="ao"><style>{css}</style>
     <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><button className="ao-btn" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
-    <main className="ao-wrap">
+    <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
       <nav className="ao-tabs">{(["overview","messages","replies","templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
 
@@ -142,31 +189,27 @@ export default function AdminOutreach(){
         </div>
       </section>}
 
-      {tab==="messages"&&<section>
-        <div className="ao-card">
-          <div className="ao-row">
-            <div><div className="ao-kicker">MESSAGE HISTORY</div><h2>Every message, inbound and outbound</h2><p className="ao-muted">Review the actual creator message and every response Unmask sent. Nothing is hidden behind the summary cards.</p></div>
-            <button className="ao-btn" onClick={async()=>{const d=await act("list_messages",{direction:messageFilter==="all"?"all":messageFilter,limit:300});setMessages(d.messages||[]);}}>Refresh</button>
-          </div>
-          <div className="ao-actions" style={{marginTop:14}}>
-            {(["all","inbound","outbound"] as const).map(f=><button key={f} className={"ao-btn "+(messageFilter===f?"primary":"")} onClick={async()=>{setMessageFilter(f);const d=await act("list_messages",{direction:f,limit:300});setMessages(d.messages||[]);}}>{f==="all"?"All messages":f==="inbound"?"Creator replies":"Messages sent"}</button>)}
-            <input style={{flex:1,minWidth:180,border:"1px solid #d8cfcd",borderRadius:10,padding:"9px 12px"}} value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search email, name, subject or message" />
-          </div>
-        </div>
-        <div className="ao-section">
-          {messages.filter(m=>{const q=messageSearch.trim().toLowerCase();return !q||[m.from_email,m.to_email,m.subject,m.body_text,m.contact?.full_name,m.contact?.email].some(v=>String(v||"").toLowerCase().includes(q));}).map(m=><article className="ao-item" key={m.id}>
-            <div className="ao-row">
-              <div><span className="ao-badge">{m.direction==="inbound"?"CREATOR REPLY":"OUTBOUND SENT"}</span> <strong>{m.contact?.full_name||m.from_email||m.to_email||"Unknown contact"}</strong></div>
-              <span className="ao-muted">{m.received_at?new Date(m.received_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):""}</span>
-            </div>
-            <div className="ao-muted" style={{marginTop:8}}>From: {m.from_email||"—"} · To: {m.to_email||"—"} · {m.subject||"No subject"}</div>
-            <p style={{marginBottom:8}}><strong>Message</strong></p>
-            <p>{m.body_text||"No message body saved."}</p>
-            {m.direction==="inbound"&&<div className="ao-ok"><strong>AI:</strong> {m.ai_label||"unclassified"} · {m.ai_confidence!=null?Math.round(Number(m.ai_confidence)*100)+"% confidence":""}<br/>{m.ai_summary||"No AI summary saved."}</div>}
-          </article>)}
-          {messages.length===0&&<div className="ao-card ao-empty">No messages found.</div>}
-        </div>
-      </section>}
+      {tab==="messages"&&<MessageCenter
+        messages={messages}
+        messageSearch={messageSearch}
+        setMessageSearch={setMessageSearch}
+        messageView={messageView}
+        setMessageView={setMessageView}
+        selectedConversation={selectedConversation}
+        setSelectedConversation={setSelectedConversation}
+        showTests={showTests}
+        setShowTests={setShowTests}
+        unread={unread}
+        setUnread={setUnread}
+        expandedQuotes={expandedQuotes}
+        setExpandedQuotes={setExpandedQuotes}
+        composer={composer}
+        setComposer={setComposer}
+        busy={busy}
+        act={act}
+        setMessages={setMessages}
+        messageEndRef={messageEndRef}
+      />}
 
       {tab==="replies"&&<section>
         <div className="ao-card"><div className="ao-row"><div><div className="ao-kicker">AI REPLY QUEUE</div><h2>Replies waiting for approval</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>Check inbox</button></div>
@@ -251,4 +294,69 @@ export default function AdminOutreach(){
       </section>}
     </main>
   </div>;
+function MessageCenter(props:{
+ messages:Message[];messageSearch:string;setMessageSearch:(v:string)=>void;messageView:"all"|"unread"|"sent";setMessageView:(v:"all"|"unread"|"sent")=>void;
+ selectedConversation:string|null;setSelectedConversation:(v:string|null)=>void;showTests:boolean;setShowTests:(v:boolean)=>void;
+ unread:Set<string>;setUnread:(v:Set<string>)=>void;expandedQuotes:Set<string>;setExpandedQuotes:(v:Set<string>)=>void;
+ composer:{subject:string;body:string};setComposer:(v:{subject:string;body:string})=>void;busy:boolean;
+ act:(action:string,extra?:Record<string,unknown>,message?:string)=>Promise<any>;setMessages:(v:Message[]|((x:Message[])=>Message[]))=>void;
+ messageEndRef:React.RefObject<HTMLDivElement|null>;
+}){
+ const {messages,messageSearch,setMessageSearch,messageView,setMessageView,selectedConversation,setSelectedConversation,showTests,setShowTests,unread,setUnread,expandedQuotes,setExpandedQuotes,composer,setComposer,busy,act,setMessages,messageEndRef}=props;
+ const isTest=(m:Message)=>/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" "));
+ const emailFor=(m:Message)=>(m.direction==="inbound"?m.from_email:m.to_email)||m.contact?.email||"";
+ const conversations=useMemo(()=>{
+   const map=new Map<string,{key:string;email:string;name:string;messages:Message[];latest:Message}>();
+   for(const m of messages){
+     if(!showTests&&isTest(m))continue;
+     const key=(m.contact_id||emailFor(m)).toLowerCase();
+     if(!key)continue;
+     const existing=map.get(key);
+     if(existing) existing.messages.push(m);
+     else map.set(key,{key,email:emailFor(m),name:m.contact?.full_name||emailFor(m),messages:[m],latest:m});
+   }
+   return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]}))
+     .sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime())
+     .filter(c=>{const q=messageSearch.trim().toLowerCase();const matches=!q||[c.email,c.name,c.latest.subject,c.latest.body_text].some(v=>String(v||"").toLowerCase().includes(q));const unreadMatch=messageView!=="unread"||unread.has(c.key);const sentMatch=messageView!=="sent"||c.latest.direction==="outbound";return matches&&unreadMatch&&sentMatch;});
+ },[messages,showTests,messageSearch,messageView,unread]);
+ const selected=conversations.find(c=>c.key===selectedConversation)||null;
+ useEffect(()=>{if(selected&&selected.messages.length){requestAnimationFrame(()=>messageEndRef.current?.scrollIntoView({block:"end"}));}},[selectedConversation,messages.length]);
+ useEffect(()=>{if(!selectedConversation&&conversations.length===0)return; if(selectedConversation&&!conversations.some(c=>c.key===selectedConversation))setSelectedConversation(null)},[conversations.length,selectedConversation]);
+ function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];if(!composer.subject)setComposer({subject:last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"),body:""});}
+ function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
+ function time(v:string){return new Date(v).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
+ function date(v:string){const d=new Date(v),now=new Date();return d.toDateString()===now.toDateString()?time(v):d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})}
+ function quoteParts(text:string){const lines=String(text||"").split("\\n");const quoted:number[]=[];const visible:string[]=[];let inQuote=false;for(let i=0;i<lines.length;i++){const l=lines[i];const q=/^\\s*>/.test(l)||/^\\s*On .+ wrote:\\s*$/.test(l);if(q)inQuote=true;if(inQuote)quoted.push(i);else visible.push(l);}return {visible:visible.join("\\n").trim(),quoted:quoted.map(i=>lines[i]).join("\\n").trim()};}
+ async function send(){
+   if(!selected||!composer.body.trim())return;
+   const last=selected.messages[selected.messages.length-1];
+   const d=await act("send_message",{contact_id:last.contact_id,subject:composer.subject||"Re: "+(last.subject||"Unmask Creator Outreach"),body_text:composer.body.trim(),in_reply_to:last.id,thread_key:(last as any).thread_key||null},"Message sent.");
+   if(d.message){setMessages(prev=>[...prev,d.message]);setComposer({subject:composer.subject||"Re: "+(last.subject||"Unmask Creator Outreach"),body:""});}
+ }
+ return <section className={"msg-app "+(selected?"thread-open":"")}>
+   <aside className="msg-list">
+     <div className="msg-list-head">
+       <input className="msg-search" value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search conversations" />
+       <div className="msg-filters">{(["all","unread","sent"] as const).map(f=><button className={"msg-filter "+(messageView===f?"active":"")} key={f} onClick={()=>setMessageView(f)}>{f==="all"?"All":f==="unread"?"Unread":"Sent"}</button>)}</div>
+       <label className="msg-test"><span>Show test messages</span><input type="checkbox" checked={showTests} onChange={e=>setShowTests(e.target.checked)}/></label>
+     </div>
+     <div className="msg-list-scroll">
+       {conversations.map(c=><button className={"msg-conv "+(selectedConversation===c.key?"selected":"")} key={c.key} onClick={()=>select(c)}>
+         <div className="msg-avatar">{initials(c.name)}</div>
+         <div className="msg-conv-main"><div className="msg-conv-top"><span className="msg-name">{c.name}</span><span className="msg-time">{date(c.latest.received_at)}</span></div><div className="msg-preview">{c.latest.direction==="outbound"?"You: ":""}{c.latest.body_text||c.latest.subject||"No message"}</div></div>
+         {unread.has(c.key)&&<span className="msg-unread" aria-label="Unread"/>}
+       </button>)}
+       {conversations.length===0&&<div className="msg-empty" style={{padding:30}}>No conversations found.</div>}
+     </div>
+   </aside>
+   <section className="msg-view">
+     {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back">‹</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span></div></header>
+       <div className="msg-thread">
+         {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{time(m.received_at)}</span>{m.direction==="outbound"&&<span>Sent</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
+       <div className="msg-composer"><input className="msg-subject" value={composer.subject} onChange={e=>setComposer({...composer,subject:e.target.value})} placeholder="Subject" /><div className="msg-compose-row"><textarea value={composer.body} onChange={e=>setComposer({...composer,body:e.target.value})} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…"/><button className="ao-btn primary msg-send" disabled={busy||!composer.body.trim()} onClick={send}>Send</button></div></div>
+     </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
+   </section>
+ </section>;
+}
+
 }
