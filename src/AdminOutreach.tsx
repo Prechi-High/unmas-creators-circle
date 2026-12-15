@@ -1,12 +1,13 @@
 import { useState } from "react";
 
 const OUTREACH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach";
-type Tab = "overview" | "replies" | "templates" | "telegram" | "automation" | "settings";
+type Tab = "overview" | "messages" | "replies" | "templates" | "telegram" | "automation" | "settings";
 type Account = { id:string; telegram_user_id:string; display_name:string|null; enabled:boolean; created_at:string };
 type Template = { id:string; name:string; tags:string[]; subject:string|null; body_text:string; is_active:boolean };
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
 type Analytics = { inbound:number; outbound:number; replied_contacts:number; campaigns_sent:number; booked_calls:number; pending_approvals:number };
 type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
+type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; contact?:{email:string;full_name:string|null;status:string}|null };
 
 const css = String.raw`
 .ao{min-height:100vh;background:#f7f4f3;color:#201c1d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -47,6 +48,9 @@ export default function AdminOutreach(){
   const [templates,setTemplates]=useState<Template[]>([]);
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [bookings,setBookings]=useState<Booking[]>([]);
+  const [messages,setMessages]=useState<Message[]>([]);
+  const [messageFilter,setMessageFilter]=useState<"all"|"inbound"|"outbound">("all");
+  const [messageSearch,setMessageSearch]=useState("");
   const [settings,setSettings]=useState<any>({});
   const [bot,setBot]=useState<any>(null);
   const [newAccount,setNewAccount]=useState({telegram_user_id:"",display_name:""});
@@ -61,7 +65,7 @@ export default function AdminOutreach(){
     try{
       const results=await Promise.all([
         api("outreach_analytics",auth),api("list_pending_replies",auth),api("list_reply_templates",auth),
-        api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth)
+        api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300})
       ]);
       setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setSignedIn(true);
     }catch(e){fail(e);setSignedIn(false)}finally{setBusy(false)}
@@ -123,7 +127,7 @@ export default function AdminOutreach(){
     <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><button className="ao-btn" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className="ao-wrap">
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
-      <nav className="ao-tabs">{(["overview","replies","templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
+      <nav className="ao-tabs">{(["overview","messages","replies","templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
 
       {tab==="overview"&&<section>
         <div className="ao-grid">
@@ -135,6 +139,32 @@ export default function AdminOutreach(){
         </div>
         <div className="ao-section ao-card"><div className="ao-row"><div><div className="ao-kicker">BOOKED CALLS</div><h3>Upcoming schedule</h3></div><button className="ao-btn" onClick={async()=>{const d=await act("list_call_bookings");setBookings(d.bookings||[]);}}>Refresh</button></div>
           {bookings.length===0?<div className="ao-empty">No booked calls yet.</div>:<table className="ao-table"><thead><tr><th>Creator</th><th>When</th><th>Duration</th><th>Status</th></tr></thead><tbody>{bookings.slice(0,20).map(b=><tr key={b.id}><td>{b.creator_name}<br/><span className="ao-muted">{b.creator_email}</span></td><td>{new Date(b.starts_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})}</td><td>{b.duration_minutes} min</td><td><span className="ao-badge">{b.status}</span></td></tr>)}</tbody></table>}
+        </div>
+      </section>}
+
+      {tab==="messages"&&<section>
+        <div className="ao-card">
+          <div className="ao-row">
+            <div><div className="ao-kicker">MESSAGE HISTORY</div><h2>Every message, inbound and outbound</h2><p className="ao-muted">Review the actual creator message and every response Unmask sent. Nothing is hidden behind the summary cards.</p></div>
+            <button className="ao-btn" onClick={async()=>{const d=await act("list_messages",{direction:messageFilter==="all"?"all":messageFilter,limit:300});setMessages(d.messages||[]);}}>Refresh</button>
+          </div>
+          <div className="ao-actions" style={{marginTop:14}}>
+            {(["all","inbound","outbound"] as const).map(f=><button key={f} className={"ao-btn "+(messageFilter===f?"primary":"")} onClick={async()=>{setMessageFilter(f);const d=await act("list_messages",{direction:f,limit:300});setMessages(d.messages||[]);}}>{f==="all"?"All messages":f==="inbound"?"Creator replies":"Messages sent"}</button>)}
+            <input style={{flex:1,minWidth:180,border:"1px solid #d8cfcd",borderRadius:10,padding:"9px 12px"}} value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search email, name, subject or message" />
+          </div>
+        </div>
+        <div className="ao-section">
+          {messages.filter(m=>{const q=messageSearch.trim().toLowerCase();return !q||[m.from_email,m.to_email,m.subject,m.body_text,m.contact?.full_name,m.contact?.email].some(v=>String(v||"").toLowerCase().includes(q));}).map(m=><article className="ao-item" key={m.id}>
+            <div className="ao-row">
+              <div><span className="ao-badge">{m.direction==="inbound"?"CREATOR REPLY":"OUTBOUND SENT"}</span> <strong>{m.contact?.full_name||m.from_email||m.to_email||"Unknown contact"}</strong></div>
+              <span className="ao-muted">{m.received_at?new Date(m.received_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):""}</span>
+            </div>
+            <div className="ao-muted" style={{marginTop:8}}>From: {m.from_email||"—"} · To: {m.to_email||"—"} · {m.subject||"No subject"}</div>
+            <p style={{marginBottom:8}}><strong>Message</strong></p>
+            <p>{m.body_text||"No message body saved."}</p>
+            {m.direction==="inbound"&&<div className="ao-ok"><strong>AI:</strong> {m.ai_label||"unclassified"} · {m.ai_confidence!=null?Math.round(Number(m.ai_confidence)*100)+"% confidence":""}<br/>{m.ai_summary||"No AI summary saved."}</div>}
+          </article>)}
+          {messages.length===0&&<div className="ao-card ao-empty">No messages found.</div>}
         </div>
       </section>}
 
