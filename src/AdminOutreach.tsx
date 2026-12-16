@@ -10,6 +10,21 @@ type Booking = { id:string; creator_name:string; creator_email:string; starts_at
 type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; contact?:{email:string;full_name:string|null;status:string}|null };
 
 const css = String.raw`
+.ao-tabs{align-items:center;gap:10px}.ao-nav-group{display:flex;align-items:center;gap:8px}.ao-nav-label{display:none;font-size:9px;font-weight:900;letter-spacing:.12em;color:#948989;margin-right:1px}.ao-more-tab{display:none}
+.overview-helper{margin:4px 0 0}.overview-attention{box-shadow:none}.ao-card{box-shadow:none}
+.reply-item{box-shadow:none}.reply-item-head{min-width:0}.reply-person{min-width:0}.reply-person>div{min-width:0}.reply-person strong,.reply-person small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:801px){.ao-nav-config{padding-left:10px;margin-left:2px;border-left:1px solid #e7e0df}.ao-nav-label{display:block}}
+@media(max-width:800px){
+ .ao-tabs{gap:6px;align-items:center}.ao-nav-group{gap:6px}.ao-nav-work{flex:1;min-width:0}.ao-nav-work .ao-tab{flex:0 0 auto}.ao-nav-label{display:none}.ao-more-tab{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}.ao-nav-config{display:none;width:100%;padding-top:6px;overflow-x:auto;flex-wrap:nowrap}.ao-nav-config.open{display:flex}.ao-nav-config .ao-tab{flex:0 0 auto}.ao-tabs{flex-wrap:wrap}
+ .overview-page{min-width:0}.overview-attention{padding:15px}.attention-item{min-height:62px}.overview-helper{display:none}
+}
+@media(max-width:520px){
+ .ao-nav-work{width:100%}.ao-nav-work .ao-tab{flex:1 1 0;text-align:center;padding:9px 8px}.ao-more-tab{margin-left:auto}.ao-nav-config{order:3}
+ .overview-metrics{grid-template-columns:1fr 1fr}.overview-metrics .metric-compact{min-width:0}.metric-compact .ao-muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .attention-item{padding:12px}.attention-item strong{font-size:18px}.attention-item b{font-size:10px}
+ .overview-two{gap:10px}.activity-row{grid-template-columns:34px minmax(0,1fr) auto}.activity-main small{max-width:100%}
+}
+
 .ao{min-height:100vh;background:#f7f4f3;color:#201c1d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .ao *{box-sizing:border-box}.ao button,.ao input,.ao textarea,.ao select{font:inherit}
 .ao-head{background:#fff;border-bottom:1px solid #e7e0df;position:sticky;top:0;z-index:10}.ao-head-in{max-width:1180px;margin:auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px}
@@ -110,6 +125,7 @@ export default function AdminOutreach(){
   const [replyFilter,setReplyFilter]=useState<"all"|"pending"|"interested"|"needs-info">("pending");
   const [replySearch,setReplySearch]=useState("");
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
+  const [showMoreNav,setShowMoreNav]=useState(false);
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
@@ -184,7 +200,17 @@ export default function AdminOutreach(){
     <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><button className="ao-btn" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
-      <nav className="ao-tabs">{(["overview","messages","replies","templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
+      <nav className="ao-tabs" aria-label="Outreach navigation">
+        <div className="ao-nav-group ao-nav-work">
+          <span className="ao-nav-label">WORK</span>
+          {(["overview","messages","replies"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+        </div>
+        <button className={"ao-tab ao-more-tab "+(showMoreNav?"active":"")} onClick={()=>setShowMoreNav(v=>!v)} aria-expanded={showMoreNav}>More <span aria-hidden="true">⌄</span></button>
+        <div className={"ao-nav-group ao-nav-config "+(showMoreNav?"open":"")}>
+          <span className="ao-nav-label">CONFIGURATION</span>
+          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+        </div>
+      </nav>
 
       {tab==="overview"&&<section className="overview-page">
         <div className="ao-section overview-attention">
@@ -197,7 +223,7 @@ export default function AdminOutreach(){
         </div>
 
         <div className="ao-section">
-          <div className="overview-section-head"><div><div className="ao-kicker">OUTREACH PERFORMANCE</div><h2>Performance at a glance</h2></div></div>
+          <div className="overview-section-head"><div><div className="ao-kicker">OUTREACH PERFORMANCE</div><h2>Performance at a glance</h2><p className="ao-muted overview-helper">Use the work tabs to move from activity → conversation → approval.</p></div></div>
           <div className="ao-grid overview-metrics">
             {[["Creator replies",analytics?.inbound??0,"Inbound messages"],["Replies sent",analytics?.outbound??0,"Outbound messages"],["People replied",analytics?.replied_contacts??0,"Contacts marked replied"],["Booked calls",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
           </div>
@@ -207,7 +233,7 @@ export default function AdminOutreach(){
           <div className="ao-card">
             <div className="ao-row"><div><div className="ao-kicker">RECENT ACTIVITY</div><h2>Latest creator messages</h2></div><button className="ao-btn" onClick={()=>setTab("messages")}>Open inbox</button></div>
             <div className="activity-list">
-              {messages.slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,6).map(m=><button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
+              {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,6).map(m=><button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
                 <span className="activity-avatar">{(m.contact?.full_name||m.from_email||m.to_email||"U").slice(0,1).toUpperCase()}</span>
                 <span className="activity-main"><strong>{m.contact?.full_name||m.from_email||m.to_email||"Creator"}</strong><small>{m.direction==="outbound"?"You: ":""}{m.body_text||m.subject||"Message"}</small></span>
                 <span className="activity-meta"><time>{new Date(m.received_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</time>{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
@@ -354,7 +380,7 @@ function ReplyQueueItem({p,busy,setTab,act,setPending,setMessages}:{p:Pending;bu
   async function approve(){const d=await act("approve_reply_action",{id:p.id,suggested_subject:subject,suggested_body:body},"Reply approved and sent.");setPending(x=>x.filter(v=>v.id!==p.id));if(d.message)setMessages(x=>[...x,d.message]);}
   async function reject(){await act("reject_reply_action",{id:p.id},"Reply rejected.");setPending(x=>x.filter(v=>v.id!==p.id));}
   return <article className="reply-item">
-    <div className="reply-item-head"><div className="reply-person"><span className="msg-avatar">{(p.contact?.full_name||p.contact?.email||"U").slice(0,1).toUpperCase()}</span><div><strong>{p.contact?.full_name||p.contact?.email||"Creator"}</strong><small>{p.contact?.email||p.message?.from_email||""}</small></div></div><div className="reply-item-meta"><span className="ao-badge">{label.replaceAll("_"," ")}</span>{confidence!==null&&confidence!==undefined&&<span className="ao-muted">{Math.round(Number(confidence)*100)}% confidence</span>}</div></div>
+    <div className="reply-item-head"><div className="reply-person"><span className="msg-avatar">{(p.contact?.full_name||p.contact?.email||"U").slice(0,1).toUpperCase()}</span><div><strong>{p.contact?.full_name||p.contact?.email||"Creator"}</strong><small>{p.contact?.email||p.message?.from_email||""}</small></div></div><div className="reply-item-meta"><span className="ao-badge">Awaiting approval</span><span className="ao-badge">{label.replaceAll("_"," ")}</span>{confidence!==null&&confidence!==undefined&&<span className="ao-muted">{Math.round(Number(confidence)*100)}% confidence</span>}</div></div>
     <div className="reply-columns">
       <div className="reply-original"><div className="ao-kicker">WHAT THEY SAID</div><p>{p.message?.body_text||"Message unavailable."}</p><button className="ao-btn" onClick={()=>setTab("messages")}>Open conversation</button></div>
       <div className="reply-ai"><div className="ao-kicker">AI SUGGESTION</div><div className="ai-reason">{p.ai_reason||"No explanation saved."}</div>{editing?<div className="ao-form"><div className="ao-field"><label>Subject</label><input value={subject} onChange={e=>setSubject(e.target.value)}/></div><div className="ao-field"><label>Response</label><textarea value={body} onChange={e=>setBody(e.target.value)}/></div></div>:<div className="suggested-reply">{body}</div>}</div>
