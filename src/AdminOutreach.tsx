@@ -245,7 +245,7 @@ export default function AdminOutreach(){
                 </button>;
               })}
               {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).length===0&&<div className="ao-empty">No message activity yet.</div>}
-            </div></div>
+            </div>
           </div>
           <div className="ao-card" id="booked-calls">
             <div className="ao-row"><div><h2>Upcoming calls</h2></div></div>
