@@ -22,8 +22,14 @@ const css = String.raw`
 .ao-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ao-table{width:100%;border-collapse:collapse}.ao-table th,.ao-table td{padding:12px 10px;border-bottom:1px solid #eee7e5;text-align:left;vertical-align:top;font-size:13px}.ao-table th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7b7272}
 .ao-item{border:1px solid #e7e0df;border-radius:14px;background:#fff;padding:16px;margin-bottom:12px}.ao-item p{white-space:pre-wrap;line-height:1.5}.ao-badge{display:inline-flex;padding:4px 8px;border-radius:999px;background:#f3e9eb;color:#750018;font-size:11px;font-weight:800}.ao-switch{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px solid #eee7e5}.ao-switch input{width:18px;height:18px}
 .ao-login{max-width:460px;margin:80px auto;padding:24px}.ao-login .ao-card{padding:26px}.ao-empty{padding:30px;text-align:center;color:#766f6f}
-@media(max-width:800px){.ao-grid{grid-template-columns:1fr 1fr}.ao-two{grid-template-columns:1fr}.ao-wrap{padding:20px 14px 50px}.ao-head-in{padding:15px 14px}}
-@media(max-width:520px){.ao-grid{grid-template-columns:1fr}}
+
+.overview-section-head{margin-bottom:12px}.overview-section-head h2,.reply-page-head h2{margin:5px 0 0;font-size:20px;letter-spacing:-.02em}
+.overview-attention{background:#fff;border:1px solid #e7e0df;border-radius:16px;padding:18px}.attention-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.attention-item{border:1px solid #eee5e4;background:#fff;border-radius:12px;padding:14px;text-align:left;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer}.attention-item:hover{background:#faf7f6}.attention-icon{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#f6ecee;color:#750018;font-weight:900}.attention-item strong{display:block;font-size:20px}.attention-item small{display:block;color:#766f6f;font-size:11px;margin-top:2px}.attention-item b{font-size:11px;color:#750018;white-space:nowrap}
+.metric-compact{box-shadow:none}.overview-two{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}.activity-list{margin-top:10px}.activity-row{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;border-top:1px solid #eee7e5;background:transparent;padding:12px 2px;text-align:left;cursor:pointer}.activity-row:hover{background:#faf7f6}.activity-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#eee5e5;color:#750018;font-weight:800}.activity-main{min-width:0}.activity-main strong,.activity-main small,.activity-meta time,.activity-meta em{display:block}.activity-main strong{font-size:13px}.activity-main small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#766f6f;margin-top:3px}.activity-meta{display:grid;gap:4px;justify-items:end}.activity-meta time{font-size:10px;color:#8b8383}.activity-meta em{font-style:normal;font-size:10px;color:#750018;text-transform:capitalize}.call-list{margin-top:8px}.call-row{display:flex;justify-content:space-between;gap:15px;padding:13px 0;border-top:1px solid #eee7e5}.call-row div:last-child{text-align:right}.call-row strong,.call-row small{display:block}.call-row small{font-size:11px;color:#766f6f;margin-top:3px}.overview-system{display:grid;grid-template-columns:1fr 1fr;gap:10px}.system-status{background:#fff;border:1px solid #e7e0df;border-radius:12px;padding:13px 14px;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:9px;align-items:center}.status-dot{color:#168345;font-size:13px}.status-dot.warning{color:#a76a00}.system-status strong,.system-status small{display:block}.system-status small{font-size:11px;color:#766f6f;margin-top:2px}
+.reply-page-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:16px}.reply-page-head p{max-width:700px;margin:7px 0 0}.reply-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px}.reply-search{flex:1;border:1px solid #d8cfcd;border-radius:10px;padding:10px 12px;background:#fff;outline:none}.reply-filters{display:flex;gap:5px;overflow:auto}.reply-queue{display:grid;gap:12px}.reply-empty{display:grid;gap:5px;text-align:center;padding:50px}.reply-empty span{color:#766f6f;font-size:13px}.reply-item{background:#fff;border:1px solid #e7e0df;border-radius:14px;padding:18px}.reply-item-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;border-bottom:1px solid #eee7e5;padding-bottom:13px}.reply-person{display:flex;gap:10px;align-items:center}.reply-person strong,.reply-person small{display:block}.reply-person small{font-size:11px;color:#766f6f;margin-top:2px}.reply-item-meta{display:flex;align-items:center;gap:8px}.reply-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:16px 0}.reply-original,.reply-ai{min-width:0}.reply-original p{white-space:pre-wrap;line-height:1.5;margin:8px 0 12px}.ai-reason{font-size:13px;color:#5d5656;background:#faf7f6;border-left:3px solid #d7c3c6;padding:9px 11px;margin:8px 0 10px;line-height:1.45}.suggested-reply{white-space:pre-wrap;line-height:1.55;background:#f6ecee;border-radius:10px;padding:12px;font-size:13px}.reply-actions{border-top:1px solid #eee7e5;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+@media(max-width:800px){.ao-grid{grid-template-columns:1fr 1fr}.ao-two{grid-template-columns:1fr}.ao-wrap{padding:20px 14px 50px}.ao-head-in{padding:15px 14px}.ao-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px;scrollbar-width:none}.ao-tabs::-webkit-scrollbar{display:none}.ao-tab{flex:0 0 auto}.attention-grid{grid-template-columns:1fr}.overview-two,.overview-system{grid-template-columns:1fr}.reply-page-head{display:block}.reply-page-head .ao-btn{margin-top:12px}.reply-toolbar{display:block}.reply-filters{margin-top:8px}.reply-columns{grid-template-columns:1fr;gap:12px}.reply-item-head{display:block}.reply-item-meta{margin-top:10px}.reply-actions{display:block}.reply-actions .ao-actions{margin-top:10px}}
+@media(max-width:520px){.ao-grid{grid-template-columns:1fr}.overview-metrics{grid-template-columns:1fr 1fr}.metric-compact{padding:14px}.metric-compact .ao-value{font-size:24px}.attention-item{grid-template-columns:30px minmax(0,1fr) auto}.reply-item{padding:14px}.reply-item .ao-actions{display:grid;grid-template-columns:1fr 1fr}.reply-item .ao-actions .ao-btn:last-child{grid-column:1/-1}}
 
 .ao-wrap-messages{max-width:none;padding:0 24px 24px;height:calc(100vh - 88px);overflow:hidden;display:flex;flex-direction:column}
 .ao-wrap-messages .ao-tabs{flex:0 0 auto;margin:16px 0 12px}
@@ -101,6 +107,8 @@ export default function AdminOutreach(){
   const [settings,setSettings]=useState<any>({});
   const [bot,setBot]=useState<any>(null);
   const [newAccount,setNewAccount]=useState({telegram_user_id:"",display_name:""});
+  const [replyFilter,setReplyFilter]=useState<"all"|"pending"|"interested"|"needs-info">("pending");
+  const [replySearch,setReplySearch]=useState("");
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
@@ -178,18 +186,46 @@ export default function AdminOutreach(){
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
       <nav className="ao-tabs">{(["overview","messages","replies","templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}</nav>
 
-      {tab==="overview"&&<section>
-        <div className="ao-grid">
-          {[["Creator replies",analytics?.inbound??0,"Inbound messages"],["Replies sent",analytics?.outbound??0,"Outbound messages"],["People replied",analytics?.replied_contacts??0,"Contacts marked replied"],["Booked calls",analytics?.booked_calls??0,"Booked calls"]].map(([a,b,c])=><div className="ao-card" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
+      {tab==="overview"&&<section className="overview-page">
+        <div className="ao-section overview-attention">
+          <div className="ao-row overview-section-head"><div><div className="ao-kicker">NEEDS YOUR ATTENTION</div><h2>What needs action now</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
+          <div className="attention-grid">
+            <button className="attention-item" onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>replies awaiting approval</small></span><b>Review →</b></button>
+            <button className="attention-item" onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>unread conversations</small></span><b>Open →</b></button>
+            <button className="attention-item" onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>upcoming booked calls</small></span><b>View →</b></button>
+          </div>
         </div>
-        <div className="ao-section ao-two">
-          <div className="ao-card"><div className="ao-row"><div><div className="ao-kicker">APPROVAL QUEUE</div><h3>{analytics?.pending_approvals??pending.length} replies waiting</h3></div><button className="ao-btn primary" onClick={()=>setTab("replies")}>Review</button></div><p className="ao-muted">Manual approval is the default. Auto-approval is currently {settings.telegram_auto_approve?"ON":"OFF"}.</p></div>
-          <div className="ao-card"><div className="ao-row"><div><div className="ao-kicker">TELEGRAM</div><h3>{accounts.filter(a=>a.enabled).length} allowed accounts</h3></div><button className="ao-btn" onClick={()=>setTab("telegram")}>Manage</button></div><p className="ao-muted">{bot?"Connected as @" + (bot.username||bot.first_name):"Bot not available"}. Unauthorized users are denied by the webhook.</p></div>
+
+        <div className="ao-section">
+          <div className="overview-section-head"><div><div className="ao-kicker">OUTREACH PERFORMANCE</div><h2>Performance at a glance</h2></div></div>
+          <div className="ao-grid overview-metrics">
+            {[["Creator replies",analytics?.inbound??0,"Inbound messages"],["Replies sent",analytics?.outbound??0,"Outbound messages"],["People replied",analytics?.replied_contacts??0,"Contacts marked replied"],["Booked calls",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
+          </div>
         </div>
-        <div className="ao-section ao-card"><div className="ao-row"><div><div className="ao-kicker">BOOKED CALLS</div><h3>Upcoming schedule</h3></div><button className="ao-btn" onClick={async()=>{const d=await act("list_call_bookings");setBookings(d.bookings||[]);}}>Refresh</button></div>
-          {bookings.length===0?<div className="ao-empty">No booked calls yet.</div>:<table className="ao-table"><thead><tr><th>Creator</th><th>When</th><th>Duration</th><th>Status</th></tr></thead><tbody>{bookings.slice(0,20).map(b=><tr key={b.id}><td>{b.creator_name}<br/><span className="ao-muted">{b.creator_email}</span></td><td>{new Date(b.starts_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})}</td><td>{b.duration_minutes} min</td><td><span className="ao-badge">{b.status}</span></td></tr>)}</tbody></table>}
+
+        <div className="ao-section overview-two">
+          <div className="ao-card">
+            <div className="ao-row"><div><div className="ao-kicker">RECENT ACTIVITY</div><h2>Latest creator messages</h2></div><button className="ao-btn" onClick={()=>setTab("messages")}>Open inbox</button></div>
+            <div className="activity-list">
+              {messages.slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,6).map(m=><button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
+                <span className="activity-avatar">{(m.contact?.full_name||m.from_email||m.to_email||"U").slice(0,1).toUpperCase()}</span>
+                <span className="activity-main"><strong>{m.contact?.full_name||m.from_email||m.to_email||"Creator"}</strong><small>{m.direction==="outbound"?"You: ":""}{m.body_text||m.subject||"Message"}</small></span>
+                <span className="activity-meta"><time>{new Date(m.received_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</time>{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
+              </button>)}
+              {messages.length===0&&<div className="ao-empty">No message activity yet.</div>}
+            </div>
+          </div>
+          <div className="ao-card" id="booked-calls">
+            <div className="ao-row"><div><div className="ao-kicker">UPCOMING CALLS</div><h2>Schedule</h2></div><button className="ao-btn" onClick={async()=>{const d=await act("list_call_bookings");setBookings(d.bookings||[]);}}>Refresh</button></div>
+            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.</div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
+          </div>
         </div>
-      </section>}
+
+        <div className="ao-section overview-system">
+          <div className="system-status"><span className="status-dot">●</span><div><strong>Telegram</strong><small>{accounts.filter(a=>a.enabled).length} allowed account{accounts.filter(a=>a.enabled).length===1?"":"s"} · {bot?"Connected as @"+(bot.username||bot.first_name):"Not connected"}</small></div><button className="ao-btn" onClick={()=>setTab("telegram")}>Manage</button></div>
+          <div className="system-status"><span className={settings.telegram_auto_approve?"status-dot warning":"status-dot"}>●</span><div><strong>Reply approval</strong><small>{settings.telegram_auto_approve?"Auto-approval is ON":"Manual approval is ON"}</small></div><button className="ao-btn" onClick={()=>setTab("automation")}>Configure</button></div>
+        </div>
+      </section>
 
       {tab==="messages"&&<MessageCenter
         messages={messages}
@@ -213,17 +249,30 @@ export default function AdminOutreach(){
         messageEndRef={messageEndRef}
       />}
 
-      {tab==="replies"&&<section>
-        <div className="ao-card"><div className="ao-row"><div><div className="ao-kicker">AI REPLY QUEUE</div><h2>Replies waiting for approval</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>Check inbox</button></div>
-        <p className="ao-muted">Each incoming message is classified by AI, matched to a tagged response template, and held for approval unless auto-approval is enabled.</p></div>
-        <div className="ao-section">{pending.length===0?<div className="ao-card ao-empty">No pending approvals.</div>:pending.map(p=><article className="ao-item" key={p.id}>
-          <div className="ao-row"><div><span className="ao-badge">{p.status}</span> <strong>{p.contact?.full_name||p.message?.from_email||"Creator"}</strong></div><span className="ao-muted">{p.created_at?new Date(p.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):""}</span></div>
-          <p><strong>What they said:</strong><br/>{p.message?.body_text||"Message unavailable."}</p>
-          <p><strong>AI insight:</strong><br/>{p.ai_reason||"No explanation saved."}</p>
-          <p><strong>Suggested response:</strong><br/>{p.suggested_body}</p>
-          <div className="ao-actions"><span className="ao-muted">Approve or reject securely from the Telegram approval controls.</span><button className="ao-btn" onClick={()=>setTab("templates")}>Edit templates</button></div>
-        </article>)}</div>
-      </section>}
+      {tab==="replies"&&<section className="replies-page">
+        <div className="reply-page-head">
+          <div><div className="ao-kicker">REPLY QUEUE</div><h2>Decide what happens next</h2><p className="ao-muted">AI explains each creator's intent and prepares a response. Nothing is sent automatically unless auto-approval is enabled.</p></div>
+          <button className="ao-btn" onClick={poll} disabled={busy}>↻ Check inbox</button>
+        </div>
+        <div className="reply-toolbar">
+          <input className="reply-search" value={replySearch} onChange={e=>setReplySearch(e.target.value)} placeholder="Search creator or message" />
+          <div className="reply-filters">{(["pending","all","interested","needs-info"] as const).map(f=><button className={"msg-filter "+(replyFilter===f?"active":"")} key={f} onClick={()=>setReplyFilter(f)}>{f==="pending"?"Needs approval":f==="needs-info"?"Needs info":f[0].toUpperCase()+f.slice(1)}</button>)}</div>
+        </div>
+        <div className="reply-queue">
+          {pending.filter(p=>{
+            const label=(p.message as any)?.ai_label||"";
+            const q=replySearch.trim().toLowerCase();
+            const hay=[p.contact?.full_name,p.contact?.email,p.message?.from_email,p.message?.body_text,p.ai_reason,p.suggested_body].map(v=>String(v||"").toLowerCase()).join(" ");
+            const search=!q||hay.includes(q);
+            const status=replyFilter==="pending"||replyFilter==="all"||label===replyFilter;
+            return search&&status;
+          }).map(p=><ReplyQueueItem key={p.id} p={p} busy={busy} setTab={setTab} act={act} setPending={setPending} setMessages={setMessages} />)}
+          {pending.length===0&&<div className="ao-card reply-empty"><strong>You're all caught up.</strong><span>No replies are waiting for approval.</span></div>}
+          {pending.length>0&&pending.filter(p=>{
+            const label=(p.message as any)?.ai_label||"";const q=replySearch.trim().toLowerCase();const hay=[p.contact?.full_name,p.contact?.email,p.message?.from_email,p.message?.body_text,p.ai_reason,p.suggested_body].map(v=>String(v||"").toLowerCase()).join(" ");return (!q||hay.includes(q))&&(replyFilter==="pending"||replyFilter==="all"||label===replyFilter);
+          }).length===0&&<div className="ao-card reply-empty"><strong>No matching replies.</strong><span>Try another filter or search term.</span></div>}
+        </div>
+      </section>
 
       {tab==="templates"&&<section className="ao-two">
         <div className="ao-card"><div className="ao-kicker">REPLY LIBRARY</div><h2>{template.id?"Edit reply":"Create reply"}</h2><p className="ao-muted">Use tags such as <code>interested</code>, <code>pricing</code>, <code>more-info</code>, <code>call</code> or <code>general</code>.</p>
@@ -296,6 +345,23 @@ export default function AdminOutreach(){
       </section>}
     </main>
   </div>;
+function ReplyQueueItem({p,busy,setTab,act,setPending,setMessages}:{p:Pending;busy:boolean;setTab:(t:Tab)=>void;act:(action:string,extra?:Record<string,unknown>,message?:string)=>Promise<any>;setPending:React.Dispatch<React.SetStateAction<Pending[]>>;setMessages:React.Dispatch<React.SetStateAction<Message[]>>}){
+  const [editing,setEditing]=useState(false);
+  const [body,setBody]=useState(p.suggested_body);
+  const [subject,setSubject]=useState(p.suggested_subject||"");
+  const label=(p.message as any)?.ai_label||"other";
+  const confidence=(p.message as any)?.ai_confidence;
+  async function approve(){const d=await act("approve_reply_action",{id:p.id,suggested_subject:subject,suggested_body:body},"Reply approved and sent.");setPending(x=>x.filter(v=>v.id!==p.id));if(d.message)setMessages(x=>[...x,d.message]);}
+  async function reject(){await act("reject_reply_action",{id:p.id},"Reply rejected.");setPending(x=>x.filter(v=>v.id!==p.id));}
+  return <article className="reply-item">
+    <div className="reply-item-head"><div className="reply-person"><span className="msg-avatar">{(p.contact?.full_name||p.contact?.email||"U").slice(0,1).toUpperCase()}</span><div><strong>{p.contact?.full_name||p.contact?.email||"Creator"}</strong><small>{p.contact?.email||p.message?.from_email||""}</small></div></div><div className="reply-item-meta"><span className="ao-badge">{label.replaceAll("_"," ")}</span>{confidence!==null&&confidence!==undefined&&<span className="ao-muted">{Math.round(Number(confidence)*100)}% confidence</span>}</div></div>
+    <div className="reply-columns">
+      <div className="reply-original"><div className="ao-kicker">WHAT THEY SAID</div><p>{p.message?.body_text||"Message unavailable."}</p><button className="ao-btn" onClick={()=>setTab("messages")}>Open conversation</button></div>
+      <div className="reply-ai"><div className="ao-kicker">AI SUGGESTION</div><div className="ai-reason">{p.ai_reason||"No explanation saved."}</div>{editing?<div className="ao-form"><div className="ao-field"><label>Subject</label><input value={subject} onChange={e=>setSubject(e.target.value)}/></div><div className="ao-field"><label>Response</label><textarea value={body} onChange={e=>setBody(e.target.value)}/></div></div>:<div className="suggested-reply">{body}</div>}</div>
+    </div>
+    <div className="reply-actions"><span className="ao-muted">{p.created_at?new Date(p.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):""}</span><div className="ao-actions">{editing?<button className="ao-btn" onClick={()=>{setBody(p.suggested_body);setSubject(p.suggested_subject||"");setEditing(false)}}>Cancel</button>:<button className="ao-btn" onClick={()=>setEditing(true)}>Edit response</button>}<button className="ao-btn danger" onClick={reject} disabled={busy}>Reject</button><button className="ao-btn primary" onClick={approve} disabled={busy||!body.trim()}>Approve & send</button></div></div>
+  </article>;
+}
 function MessageCenter(props:{
  messages:Message[];messageSearch:string;setMessageSearch:(v:string)=>void;messageView:"all"|"unread"|"sent";setMessageView:(v:"all"|"unread"|"sent")=>void;
  selectedConversation:string|null;setSelectedConversation:(v:string|null)=>void;showTests:boolean;setShowTests:(v:boolean)=>void;
