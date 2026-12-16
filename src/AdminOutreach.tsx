@@ -182,7 +182,7 @@ export default function AdminOutreach(){
       }
       let readAt:Record<string,string>={};
       try{readAt=JSON.parse(localStorage.getItem(READ_MESSAGES_STORAGE_KEY)||"{}")||{};}catch{readAt={};}
-      setUnread(new Set([...latestInboundByKey.entries()].filter(([k,m])=>new Date(m.received_at).getTime()>new Date(readAt[k]||0)).map(([k])=>k)));
+      setUnread(new Set([...latestInboundByKey.entries()].filter(([k,m])=>new Date(m.received_at).getTime()>new Date(readAt[k]||0).getTime()).map(([k])=>k)));
       setSignedIn(true);
     }catch(e){fail(e);setSignedIn(false)}finally{setBusy(false)}
   }
