@@ -46,56 +46,62 @@ const css = String.raw`
 @media(max-width:800px){.ao-grid{grid-template-columns:1fr 1fr}.ao-two{grid-template-columns:1fr}.ao-wrap{padding:20px 14px 50px}.ao-head-in{padding:15px 14px}.ao-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px;scrollbar-width:none}.ao-tabs::-webkit-scrollbar{display:none}.ao-tab{flex:0 0 auto}.attention-grid{grid-template-columns:1fr}.overview-two,.overview-system{grid-template-columns:1fr}.reply-page-head{display:block}.reply-page-head .ao-btn{margin-top:12px}.reply-toolbar{display:block}.reply-filters{margin-top:8px}.reply-columns{grid-template-columns:1fr;gap:12px}.reply-item-head{display:block}.reply-item-meta{margin-top:10px}.reply-actions{display:block}.reply-actions .ao-actions{margin-top:10px}}
 @media(max-width:520px){.ao-grid{grid-template-columns:1fr}.overview-metrics{grid-template-columns:1fr 1fr}.metric-compact{padding:14px}.metric-compact .ao-value{font-size:24px}.attention-item{grid-template-columns:30px minmax(0,1fr) auto}.reply-item{padding:14px}.reply-item .ao-actions{display:grid;grid-template-columns:1fr 1fr}.reply-item .ao-actions .ao-btn:last-child{grid-column:1/-1}}
 
-.ao-wrap-messages{max-width:none;padding:0 24px 24px;height:calc(100vh - 88px);overflow:hidden;display:flex;flex-direction:column}
+.ao-wrap-messages{max-width:none;padding:0 24px 24px;height:calc(100vh - 88px);min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .ao-wrap-messages .ao-tabs{flex:0 0 auto;margin:16px 0 12px}
-.msg-app{min-height:0;flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);background:#fff;border:1px solid #e7e0df;overflow:hidden}
-.msg-list{min-width:0;border-right:1px solid #e7e0df;display:flex;flex-direction:column;background:#fff}
-.msg-list-head{padding:16px;border-bottom:1px solid #e7e0df}
-.msg-search{width:100%;border:1px solid #d8cfcd;border-radius:10px;padding:10px 12px;background:#faf8f7;outline:none}
-.msg-filters{display:flex;gap:5px;margin-top:10px}
-.msg-filter{border:0;background:transparent;color:#6f6767;padding:7px 9px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer}
+.msg-app{min-height:0;flex:1;display:grid;grid-template-columns:minmax(340px,360px) minmax(0,1fr);background:#fff;border:1px solid #e7e0df;overflow:hidden}
+.msg-list{min-width:0;min-height:0;border-right:1px solid #e7e0df;display:flex;flex-direction:column;background:#fff}
+.msg-list-head{flex:0 0 auto;padding:14px 16px;border-bottom:1px solid #e7e0df;background:#fff}
+.msg-search{width:100%;border:1px solid #d8cfcd;border-radius:10px;padding:10px 12px;background:#faf8f7;outline:none;font-size:14px}
+.msg-filters{display:flex;gap:4px;margin-top:9px}
+.msg-filter{border:0;background:transparent;color:#5f5858;padding:7px 10px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer}
 .msg-filter.active{background:#f3e9eb;color:#750018}
-.msg-test{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#766f6f}
-.msg-test input{accent-color:#750018}
+.msg-test{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:#5f5858;cursor:pointer}
+.msg-test input{accent-color:#750018;margin:0;width:15px;height:15px}
 .msg-list-scroll{overflow:auto;min-height:0;flex:1}
 .msg-conv{width:100%;border:0;border-bottom:1px solid #f0e9e7;background:#fff;text-align:left;padding:13px 14px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;cursor:pointer}
-.msg-conv:hover{background:#faf7f6}.msg-conv.selected{background:#f6ecee}
-.msg-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#eee5e5;color:#750018;font-weight:800}
-.msg-conv-main{min-width:0}.msg-conv-top{display:flex;justify-content:space-between;gap:8px}.msg-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-preview{font-size:12px;color:#766f6f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
-.msg-time{font-size:10px;color:#8b8383;white-space:nowrap}.msg-unread{width:8px;height:8px;border-radius:50%;background:#750018;align-self:center}
-.msg-view{min-width:0;display:flex;flex-direction:column;background:#fbfaf9}
-.msg-view-head{padding:14px 18px;border-bottom:1px solid #e7e0df;background:#fff;display:flex;align-items:center;gap:12px;flex:0 0 auto}
-.msg-back{display:none;border:0;background:transparent;font-size:20px;padding:4px;cursor:pointer}
-.msg-view-title{min-width:0}.msg-view-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-view-title span{display:block;color:#766f6f;font-size:12px;margin-top:2px}
+.msg-conv:hover{background:#faf7f6}.msg-conv.selected{background:#f6ecee;box-shadow:inset 3px 0 0 #750018}
+.msg-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#eee5e5;color:#750018;font-weight:800;flex:0 0 auto}
+.msg-conv-main{min-width:0}.msg-conv-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.msg-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-preview{font-size:12px;color:#5f5858;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.msg-time{font-size:12px;color:#5f5858;white-space:nowrap}.msg-unread{width:8px;height:8px;border-radius:50%;background:#750018;align-self:center}
+.msg-view{min-width:0;min-height:0;display:flex;flex-direction:column;background:#fbfaf9}
+.msg-view-head{padding:12px 18px;border-bottom:1px solid #e7e0df;background:#fff;display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.msg-back{display:none;border:0;background:transparent;color:#750018;font-size:14px;font-weight:700;padding:6px 4px;cursor:pointer}
+.msg-view-title{min-width:0}.msg-view-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-view-title span{display:block;color:#5f5858;font-size:12px;margin-top:2px}.msg-view-status{display:inline-flex;margin-top:5px;padding:2px 7px;border-radius:999px;background:#f3e9eb;color:#750018;font-size:12px;font-weight:700}
 .msg-thread{min-height:0;flex:1;overflow:auto;padding:22px 22px 16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
-.msg-empty{margin:auto;text-align:center;color:#766f6f}.msg-empty strong{display:block;color:#4f4949;margin-bottom:5px}
+.msg-empty{margin:auto;text-align:center;color:#5f5858;padding:24px}.msg-empty strong{display:block;color:#292526;margin-bottom:5px}
 .msg-bubble-row{display:flex}.msg-bubble-row.inbound{justify-content:flex-start}.msg-bubble-row.outbound{justify-content:flex-end}
-.msg-bubble{max-width:min(720px,78%);padding:10px 12px;border-radius:15px;background:#eeeae8;color:#292526;white-space:pre-wrap;line-height:1.48;font-size:14px}
+.msg-bubble{max-width:min(70%,720px);padding:11px 13px;border-radius:15px;background:#eeeae8;color:#292526;white-space:pre-wrap;line-height:1.48;font-size:14px;overflow-wrap:anywhere}
 .msg-bubble-row.outbound .msg-bubble{background:#750018;color:#fff;border-bottom-right-radius:5px}.msg-bubble-row.inbound .msg-bubble{border-bottom-left-radius:5px}
-.msg-meta{font-size:10px;opacity:.7;margin-top:7px;display:flex;gap:7px;justify-content:flex-end}.msg-quote-toggle{border:0;background:transparent;color:inherit;text-decoration:underline;opacity:.8;font-size:11px;padding:0;cursor:pointer;margin-bottom:7px}
+.msg-meta{font-size:12px;opacity:.8;margin-top:7px;display:flex;gap:7px;justify-content:flex-end}.msg-quote-toggle{border:0;background:transparent;color:inherit;text-decoration:underline;opacity:.85;font-size:12px;padding:0;cursor:pointer;margin-bottom:7px}
 .msg-composer{flex:0 0 auto;border-top:1px solid #e7e0df;background:#fff;padding:10px 14px 12px}
-.msg-reply-context{font-size:11px;color:#766f6f;padding:0 4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-subject-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eee7e5;padding:0 2px 8px;margin-bottom:8px}
+.msg-subject-label{font-size:12px;font-weight:700;color:#5f5858}
+.msg-subject{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:13px;color:#292526;padding:3px 0}
 .msg-compose-row{display:flex;align-items:flex-end;gap:9px;margin:0}
-.msg-compose-row textarea{flex:1;min-height:44px;max-height:132px;resize:none;border:1px solid #ddd5d3;border-radius:22px;outline:none;padding:11px 15px;line-height:1.4;background:#faf8f7;font-size:14px}
-.msg-compose-row textarea:focus{border-color:#b97986;background:#fff;box-shadow:0 0 0 2px rgba(117,0,24,.08)}
+.msg-compose-row textarea{flex:1;min-width:0;min-height:46px;max-height:140px;resize:none;border:1px solid #ddd5d3;border-radius:22px;outline:none;padding:11px 15px;line-height:1.4;background:#faf8f7;font-size:14px;color:#292526}
+.msg-compose-row textarea:focus,.msg-subject:focus{outline:none}
 .msg-send{flex:0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:0}
-.msg-send::after{content:"➤";font-size:18px;line-height:1}
-.msg-send:disabled{opacity:.45}
+.msg-send::after{content:"➤";font-size:18px;line-height:1}.msg-send:disabled{opacity:.45}
+.msg-search:focus-visible,.msg-filter:focus-visible,.msg-test:focus-within,.msg-conv:focus-visible,.msg-back:focus-visible,.msg-subject:focus-visible,.msg-compose-row textarea:focus-visible,.msg-send:focus-visible{outline:2px solid #750018;outline-offset:2px}
+@media(max-width:1100px) and (min-width:801px){.msg-app{grid-template-columns:300px minmax(0,1fr)}.msg-bubble{max-width:76%}}
 @media(max-width:800px){
  .ao-wrap-messages{padding:0;height:calc(100vh - 76px)}
  .ao-wrap-messages .ao-tabs{padding:0 12px;margin:10px 0}
  .msg-app{border-left:0;border-right:0;border-radius:0;grid-template-columns:1fr}
  .msg-list{border-right:0}.msg-view{display:none}
  .msg-app.thread-open .msg-list{display:none}.msg-app.thread-open .msg-view{display:flex}
- .msg-back{display:block}.msg-thread{padding:14px 10px 10px}.msg-bubble{max-width:88%}
- .msg-view-head{padding:11px 12px}
+ .msg-back{display:block}
+ .msg-view-head{padding:10px 12px;gap:9px}
+ .msg-thread{padding:12px 9px 10px}
+ .msg-bubble{max-width:88%;font-size:14px}
  .msg-composer{padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
- .msg-reply-context{padding:0 8px 6px;font-size:10px}
+ .msg-subject-row{padding-bottom:7px;margin-bottom:7px}
+ .msg-subject{font-size:13px}
  .msg-compose-row{gap:7px}
- .msg-compose-row textarea{min-height:42px;max-height:110px;padding:10px 14px;font-size:15px}
+ .msg-compose-row textarea{min-height:42px;max-height:112px;padding:10px 14px;font-size:15px}
  .msg-send{width:42px;height:42px}
 }
 @media(min-width:801px){.msg-list{display:flex!important}.msg-view{display:flex!important}}
+
 `;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
@@ -444,7 +450,8 @@ function MessageCenter(props:{
  function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}
  function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
  function time(v:string){return new Date(v).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
- function date(v:string){const d=new Date(v),now=new Date();return d.toDateString()===now.toDateString()?time(v):d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})}
+ function dateTime(v:string){const d=new Date(v);return d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})+", "+time(v)}
+ function statusLabel(m:Message){const s=String((m as any).status||"").toLowerCase();if(s==="failed")return "Failed";if(s==="pending")return "Pending";if(s==="sent")return "Sent";return m.direction==="outbound"?"Sent":""}
  function quoteParts(text:string){const lines=String(text||"").split("\\n");const quoted:number[]=[];const visible:string[]=[];let inQuote=false;for(let i=0;i<lines.length;i++){const l=lines[i];const q=/^\\s*>/.test(l)||/^\\s*On .+ wrote:\\s*$/.test(l);if(q)inQuote=true;if(inQuote)quoted.push(i);else visible.push(l);}return {visible:visible.join("\\n").trim(),quoted:quoted.map(i=>lines[i]).join("\\n").trim()};}
  async function send(){
    if(!selected||!draftBody.trim())return;
@@ -462,19 +469,19 @@ function MessageCenter(props:{
        <label className="msg-test"><span>Show test messages</span><input type="checkbox" checked={showTests} onChange={e=>setShowTests(e.target.checked)}/></label>
      </div>
      <div className="msg-list-scroll">
-       {conversations.map(c=><button className={"msg-conv "+(selectedConversation===c.key?"selected":"")} key={c.key} onClick={()=>select(c)}>
+       {conversations.map(c=><button className={"msg-conv "+(selectedConversation===c.key?"selected":"")} key={c.key} onClick={()=>select(c)} aria-current={selectedConversation===c.key?"true":undefined}>
          <div className="msg-avatar">{initials(c.name)}</div>
-         <div className="msg-conv-main"><div className="msg-conv-top"><span className="msg-name">{c.name}</span><span className="msg-time">{date(c.latest.received_at)}</span></div><div className="msg-preview">{c.latest.direction==="outbound"?"You: ":""}{c.latest.body_text||c.latest.subject||"No message"}</div></div>
+         <div className="msg-conv-main"><div className="msg-conv-top"><span className="msg-name">{c.name}</span><span className="msg-time">{dateTime(c.latest.received_at)}</span></div><div className="msg-preview">{c.latest.direction==="outbound"?"You: ":""}{c.latest.body_text||c.latest.subject||"No message"}</div></div>
          {unread.has(c.key)&&<span className="msg-unread" aria-label="Unread"/>}
        </button>)}
        {conversations.length===0&&<div className="msg-empty" style={{padding:30}}>No conversations found.</div>}
      </div>
    </aside>
    <section className="msg-view">
-     {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back">‹</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span></div></header>
+     {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back to conversations">← Back</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span>{selected.latest.contact?.status&&<span className="msg-view-status">{selected.latest.contact.status}</span>}</div></header>
        <div className="msg-thread">
-         {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{time(m.received_at)}</span>{m.direction==="outbound"&&<span>Sent</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
-       <div className="msg-composer"><div className="msg-reply-context">Replying to: {draftSubject}</div><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button className="ao-btn primary msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send reply" title="Send reply">Send</button></div></div>
+         {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{dateTime(m.received_at)}</span>{statusLabel(m)&&<span>{statusLabel(m)}</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
+       <div className="msg-composer"><div className="msg-subject-row"><span className="msg-subject-label">Subject</span><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button className="ao-btn primary msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send reply" title="Send reply">Send</button></div></div>
      </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
    </section>
  </section>;
