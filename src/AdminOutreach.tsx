@@ -425,18 +425,23 @@ function MessageCenter(props:{
    return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]})).sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime());
  },[messages,showTests]);
  const selected=allConversations.find(c=>c.key===selectedConversation)||null;
+ const [draftSubject,setDraftSubject]=useState("");
+ const [draftBody,setDraftBody]=useState("");
+ useEffect(()=>{if(selected){const last=selected.messages[selected.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}},[selectedConversation]);
  useEffect(()=>{if(selected&&selected.messages.length){requestAnimationFrame(()=>messageEndRef.current?.scrollIntoView({block:"end"}));}},[selectedConversation,messages.length]);
  useEffect(()=>{if(!selectedConversation&&conversations.length===0)return; if(selectedConversation&&!conversations.some(c=>c.key===selectedConversation))setSelectedConversation(null)},[conversations.length,selectedConversation]);
- function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];setComposer({subject:last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"),body:""});}
+ function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}
  function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
  function time(v:string){return new Date(v).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
  function date(v:string){const d=new Date(v),now=new Date();return d.toDateString()===now.toDateString()?time(v):d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})}
  function quoteParts(text:string){const lines=String(text||"").split("\\n");const quoted:number[]=[];const visible:string[]=[];let inQuote=false;for(let i=0;i<lines.length;i++){const l=lines[i];const q=/^\\s*>/.test(l)||/^\\s*On .+ wrote:\\s*$/.test(l);if(q)inQuote=true;if(inQuote)quoted.push(i);else visible.push(l);}return {visible:visible.join("\\n").trim(),quoted:quoted.map(i=>lines[i]).join("\\n").trim()};}
  async function send(){
-   if(!selected||!composer.body.trim())return;
+   if(!selected||!draftBody.trim())return;
    const last=selected.messages[selected.messages.length-1];
-   const d=await act("send_message",{contact_id:last.contact_id,subject:composer.subject||"Re: "+(last.subject||"Unmask Creator Outreach"),body_text:composer.body.trim(),in_reply_to:last.id,thread_key:(last as any).thread_key||null},"Message sent.");
-   if(d.message){setMessages(prev=>[...prev,d.message]);setComposer({subject:composer.subject||"Re: "+(last.subject||"Unmask Creator Outreach"),body:""});}
+   const subject=draftSubject||"Re: "+(last.subject||"Unmask Creator Outreach");
+   const body=draftBody.trim();
+   const d=await act("send_message",{contact_id:last.contact_id,subject,body_text:body,in_reply_to:last.id,thread_key:(last as any).thread_key||null},"Message sent.");
+   if(d.message){setMessages(prev=>[...prev,d.message]);setDraftSubject(subject);setDraftBody("");}
  }
  return <section className={"msg-app "+(selected?"thread-open":"")}>
    <aside className="msg-list">
@@ -458,7 +463,7 @@ function MessageCenter(props:{
      {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back">‹</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span></div></header>
        <div className="msg-thread">
          {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{time(m.received_at)}</span>{m.direction==="outbound"&&<span>Sent</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
-       <div className="msg-composer"><input className="msg-subject" value={composer.subject} onChange={e=>setComposer({...composer,subject:e.target.value})} placeholder="Subject" /><div className="msg-compose-row"><textarea value={composer.body} onChange={e=>setComposer({...composer,body:e.target.value})} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…"/><button className="ao-btn primary msg-send" disabled={busy||!composer.body.trim()} onClick={send}>Send</button></div></div>
+       <div className="msg-composer"><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} placeholder="Subject" /><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…"/><button className="ao-btn primary msg-send" disabled={busy||!draftBody.trim()} onClick={send}>Send</button></div></div>
      </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
    </section>
  </section>;
