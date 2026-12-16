@@ -8,6 +8,56 @@ type Pending = { id:string; suggested_subject:string|null; suggested_body:string
 type Analytics = { inbound:number; outbound:number; replied_contacts:number; campaigns_sent:number; booked_calls:number; pending_approvals:number };
 type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
 type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; contact?:{email:string;full_name:string|null;status:string}|null };
+type Conversation = {key:string;email:string;name:string;messages:Message[];latest:Message};
+const READ_STATE_STORAGE_KEY = "unmask-outreach-read-state:v1";
+
+function messageEmail(m:Message):string {
+  const direct = m.direction === "inbound" ? m.from_email : m.to_email;
+  return String(direct || m.contact?.email || m.from_email || m.to_email || "").trim();
+}
+function messageIdentityMap(messages:Message[]):Map<string,string> {
+  const contactByEmail = new Map<string,string>();
+  for (const m of messages) {
+    const email = messageEmail(m).toLowerCase();
+    if (email && m.contact_id && !contactByEmail.has(email)) contactByEmail.set(email, String(m.contact_id));
+  }
+  const identities = new Map<string,string>();
+  for (const m of messages) {
+    const email = messageEmail(m).toLowerCase();
+    const contactId = m.contact_id || (email ? contactByEmail.get(email) : null);
+    const key = contactId ? "contact:" + contactId : email ? "email:" + email : "";
+    if (key) identities.set(m.id, key);
+  }
+  return identities;
+}
+function buildConversationGroups(messages:Message[], showTests:boolean):Conversation[] {
+  const identities = messageIdentityMap(messages);
+  const groups = new Map<string,Conversation>();
+  for (const m of messages) {
+    if (!showTests && /smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" "))) continue;
+    const key = identities.get(m.id);
+    if (!key) continue;
+    const existing = groups.get(key);
+    if (existing) existing.messages.push(m);
+    else groups.set(key,{key,email:messageEmail(m),name:m.contact?.full_name||messageEmail(m),messages:[m],latest:m});
+  }
+  return [...groups.values()].map(c=>{
+    const ordered=c.messages.slice().sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime());
+    return {...c,messages:ordered,latest:ordered[ordered.length-1]};
+  }).sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime());
+}
+function readReadState():Record<string,string> {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(READ_STATE_STORAGE_KEY) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string,string> : {};
+  } catch { return {}; }
+}
+function writeReadState(value:Record<string,string>) {
+  try { window.localStorage.setItem(READ_STATE_STORAGE_KEY,JSON.stringify(value)); } catch { /* Storage may be unavailable; in-memory state still works. */ }
+}
+function latestInboundMessage(messages:Message[]):Message|undefined {
+  return messages.slice().reverse().find(m=>m.direction==="inbound");
+}
 
 const css = String.raw`
 .ao-tabs{align-items:center;gap:10px}.ao-nav-group{display:flex;align-items:center;gap:8px}.ao-nav-label{display:none;font-size:9px;font-weight:900;letter-spacing:.12em;color:#948989;margin-right:1px}.ao-more-tab{display:none}
@@ -86,7 +136,7 @@ const css = String.raw`
 .msg-send svg{display:block;width:18px;height:18px;flex:0 0 auto}
 .msg-search:focus-visible,.msg-filter:focus-visible,.msg-test:focus-within,.msg-conv:focus-visible,.msg-back:focus-visible,.msg-subject:focus-visible,.msg-send:focus-visible{outline:2px solid #750018;outline-offset:2px}
 @media(max-width:1100px) and (min-width:801px){.msg-app{grid-template-columns:300px minmax(0,1fr)}.msg-bubble{max-width:76%}}
-@media(max-width:800px){
+@media(max-width:640px){
  .ao-wrap-messages{padding:0;height:calc(100vh - 76px)}
  .ao-wrap-messages .ao-tabs{padding:0 12px;margin:10px 0}
  .msg-app{border-left:0;border-right:0;border-radius:0;grid-template-columns:1fr}
@@ -102,7 +152,8 @@ const css = String.raw`
  .msg-compose-row textarea{min-height:42px;max-height:112px;padding:10px 58px 10px 14px;font-size:15px}
  .msg-send{right:6px;bottom:6px;width:38px;height:38px;min-width:38px;min-height:38px}
 }
-@media(min-width:801px){.msg-list{display:flex!important}.msg-view{display:flex!important}}
+@media(min-width:641px){.msg-app{grid-template-columns:minmax(250px,32%) minmax(0,1fr)}.msg-list{display:flex!important}.msg-view{display:flex!important}.msg-back{display:none}}
+@media(min-width:641px) and (max-width:1000px){.ao-wrap-messages{padding-left:12px;padding-right:12px}.msg-app{grid-template-columns:minmax(240px,34%) minmax(0,1fr)}.msg-thread{padding:16px 14px}.msg-bubble{max-width:82%}}
 
 `;
 
@@ -136,7 +187,7 @@ export default function AdminOutreach(){
   const [showTests,setShowTests]=useState(false);
   const [unread,setUnread]=useState<Set<string>>(new Set());
   const [expandedQuotes,setExpandedQuotes]=useState<Set<string>>(new Set());
-  const [composer,setComposer]=useState({subject:"",body:""});
+
   const messageEndRef=useRef<HTMLDivElement|null>(null);
   const [settings,setSettings]=useState<any>({});
   const [bot,setBot]=useState<any>(null);
@@ -145,6 +196,7 @@ export default function AdminOutreach(){
   const [replySearch,setReplySearch]=useState("");
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
   const [showMoreNav,setShowMoreNav]=useState(false);
+  const messageKeys=useMemo(()=>messageIdentityMap(messages),[messages]);
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
@@ -158,8 +210,11 @@ export default function AdminOutreach(){
         api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300})
       ]);
       setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);
-      const latestByKey=new Map<string,any>();for(const m of (results[7].messages||[])){const k=String(m.contact_id||m.from_email||m.to_email||"").toLowerCase();const prev=latestByKey.get(k);if(!prev||new Date(m.received_at).getTime()>new Date(prev.received_at).getTime())latestByKey.set(k,m);}
-      setUnread(new Set([...latestByKey.entries()].filter(([,m])=>m.direction==="inbound").map(([k])=>k).filter(Boolean)));setSignedIn(true);
+      const loadedMessages=(results[7].messages||[]) as Message[];
+      const readState=readReadState();
+      const loadedGroups=buildConversationGroups(loadedMessages,false);
+      setUnread(new Set(loadedGroups.filter(c=>{const latestInbound=latestInboundMessage(c.messages);return Boolean(latestInbound&&readState[c.key]!==latestInbound.id);}).map(c=>c.key)));
+      setSignedIn(true);
     }catch(e){fail(e);setSignedIn(false)}finally{setBusy(false)}
   }
   async function act(action:string,extra:Record<string,unknown>={},message?:string){
@@ -255,7 +310,7 @@ export default function AdminOutreach(){
               {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,5).map(m=>{
                 const person=m.contact?.full_name||m.from_email||m.to_email||"Creator";
                 const email=m.direction==="inbound"?(m.from_email||m.contact?.email||""):(m.to_email||m.contact?.email||"");
-                const latestKey=String(m.contact_id||email).toLowerCase();
+                const latestKey=messageKeys.get(m.id)||"";
                 const relative=(()=>{const mins=Math.max(0,Math.floor((Date.now()-new Date(m.received_at).getTime())/60000));if(mins<1)return"just now";if(mins<60)return mins+"m ago";const hrs=Math.floor(mins/60);if(hrs<24)return hrs+"h ago";return Math.floor(hrs/24)+"d ago";})();
                 return <button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
                   <span className="activity-avatar">{person.slice(0,1).toUpperCase()}</span>
@@ -292,11 +347,11 @@ export default function AdminOutreach(){
         setUnread={setUnread}
         expandedQuotes={expandedQuotes}
         setExpandedQuotes={setExpandedQuotes}
-        composer={composer}
-        setComposer={setComposer}
         busy={busy}
         act={act}
         setMessages={setMessages}
+        reportError={fail}
+        reportSuccess={ok}
         messageEndRef={messageEndRef}
       />}
 
@@ -416,52 +471,47 @@ function ReplyQueueItem({p,busy,setTab,act,setPending,setMessages}:{p:Pending;bu
 function MessageCenter(props:{
  messages:Message[];messageSearch:string;setMessageSearch:(v:string)=>void;messageView:"all"|"unread"|"sent";setMessageView:(v:"all"|"unread"|"sent")=>void;
  selectedConversation:string|null;setSelectedConversation:(v:string|null)=>void;showTests:boolean;setShowTests:(v:boolean)=>void;
- unread:Set<string>;setUnread:(v:Set<string>)=>void;expandedQuotes:Set<string>;setExpandedQuotes:(v:Set<string>)=>void;
- composer:{subject:string;body:string};setComposer:(v:{subject:string;body:string})=>void;busy:boolean;
+ unread:Set<string>;setUnread:(v:Set<string>)=>void;expandedQuotes:Set<string>;setExpandedQuotes:(v:Set<string>)=>void;busy:boolean;
  act:(action:string,extra?:Record<string,unknown>,message?:string)=>Promise<any>;setMessages:(v:Message[]|((x:Message[])=>Message[]))=>void;
+ reportError:(e:unknown)=>void;reportSuccess:(message:string)=>void;
  messageEndRef:React.RefObject<HTMLDivElement|null>;
 }){
- const {messages,messageSearch,setMessageSearch,messageView,setMessageView,selectedConversation,setSelectedConversation,showTests,setShowTests,unread,setUnread,expandedQuotes,setExpandedQuotes,composer,setComposer,busy,act,setMessages,messageEndRef}=props;
- const isTest=(m:Message)=>/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" "));
- const emailFor=(m:Message)=>(m.direction==="inbound"?m.from_email:m.to_email)||m.contact?.email||"";
- const conversations=useMemo(()=>{
-   const map=new Map<string,{key:string;email:string;name:string;messages:Message[];latest:Message}>();
-   for(const m of messages){
-     if(!showTests&&isTest(m))continue;
-     const key=(m.contact_id||emailFor(m)).toLowerCase();
-     if(!key)continue;
-     const existing=map.get(key);
-     if(existing) existing.messages.push(m);
-     else map.set(key,{key,email:emailFor(m),name:m.contact?.full_name||emailFor(m),messages:[m],latest:m});
-   }
-   return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]}))
-     .sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime())
-     .filter(c=>{const q=messageSearch.trim().toLowerCase();const matches=!q||[c.email,c.name,c.latest.subject,c.latest.body_text].some(v=>String(v||"").toLowerCase().includes(q));const unreadMatch=messageView!=="unread"||unread.has(c.key);const sentMatch=messageView!=="sent"||c.messages.some(m=>m.direction==="outbound");return matches&&unreadMatch&&sentMatch;});
- },[messages,showTests,messageSearch,messageView,unread]);
- const allConversations=useMemo(()=>{
-   const map=new Map<string,{key:string;email:string;name:string;messages:Message[];latest:Message}>();
-   for(const m of messages){if(!showTests&&isTest(m))continue;const key=(m.contact_id||emailFor(m)).toLowerCase();if(!key)continue;const existing=map.get(key);if(existing)existing.messages.push(m);else map.set(key,{key,email:emailFor(m),name:m.contact?.full_name||emailFor(m),messages:[m],latest:m});}
-   return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]})).sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime());
- },[messages,showTests]);
+ const {messages,messageSearch,setMessageSearch,messageView,setMessageView,selectedConversation,setSelectedConversation,showTests,setShowTests,unread,setUnread,expandedQuotes,setExpandedQuotes,busy,act,setMessages,reportError,reportSuccess,messageEndRef}=props;
+ const conversations=useMemo(()=>buildConversationGroups(messages,showTests)
+   .filter(c=>{const q=messageSearch.trim().toLowerCase();const matches=!q||[c.email,c.name,c.latest.subject,c.latest.body_text].some(v=>String(v||"").toLowerCase().includes(q));const unreadMatch=messageView!=="unread"||unread.has(c.key);const sentMatch=messageView!=="sent"||c.messages.some(m=>m.direction==="outbound");return matches&&unreadMatch&&sentMatch;}),
+ [messages,showTests,messageSearch,messageView,unread]);
+ const allConversations=useMemo(()=>buildConversationGroups(messages,showTests),[messages,showTests]);
  const selected=allConversations.find(c=>c.key===selectedConversation)||null;
  const [draftSubject,setDraftSubject]=useState("");
  const [draftBody,setDraftBody]=useState("");
  useEffect(()=>{if(selected){const last=selected.messages[selected.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}},[selectedConversation]);
  useEffect(()=>{if(selected&&selected.messages.length){requestAnimationFrame(()=>messageEndRef.current?.scrollIntoView({block:"end"}));}},[selectedConversation,messages.length]);
  useEffect(()=>{if(!selectedConversation&&conversations.length===0)return; if(selectedConversation&&!conversations.some(c=>c.key===selectedConversation))setSelectedConversation(null)},[conversations.length,selectedConversation]);
- function select(c:any){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const last=c.messages[c.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}
+ function select(c:Conversation){setSelectedConversation(c.key);const next=new Set(unread);next.delete(c.key);setUnread(next);const lastInbound=latestInboundMessage(c.messages);if(lastInbound){const readState=readReadState();readState[c.key]=lastInbound.id;writeReadState(readState);}const last=c.messages[c.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}
  function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
  function time(v:string){return new Date(v).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
  function dateTime(v:string){const d=new Date(v);return d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})+", "+time(v)}
  function statusLabel(m:Message){const s=String((m as any).status||"").toLowerCase();if(s==="failed")return "Failed";if(s==="pending")return "Pending";if(s==="sent")return "Sent";return m.direction==="outbound"?"Sent":""}
- function quoteParts(text:string){const lines=String(text||"").split("\\n");const quoted:number[]=[];const visible:string[]=[];let inQuote=false;for(let i=0;i<lines.length;i++){const l=lines[i];const q=/^\\s*>/.test(l)||/^\\s*On .+ wrote:\\s*$/.test(l);if(q)inQuote=true;if(inQuote)quoted.push(i);else visible.push(l);}return {visible:visible.join("\\n").trim(),quoted:quoted.map(i=>lines[i]).join("\\n").trim()};}
+ function quoteParts(text:string){const lines=String(text||"").split(/\r?\n/);const quoted:number[]=[];const visible:string[]=[];let inQuote=false;for(let i=0;i<lines.length;i++){const l=lines[i];const q=/^\s*>/.test(l)||/^On .+ wrote:\s*$/i.test(l);if(q)inQuote=true;if(inQuote)quoted.push(i);else visible.push(l);}return {visible:visible.join("\n").trim(),quoted:quoted.map(i=>lines[i]).join("\n").trim()};}
+ const sendingRef=useRef(false);
  async function send(){
-   if(!selected||!draftBody.trim())return;
+   if(!selected||!draftBody.trim()||busy||sendingRef.current)return;
    const last=selected.messages[selected.messages.length-1];
    const subject=draftSubject||"Re: "+(last.subject||"Unmask Creator Outreach");
    const body=draftBody.trim();
-   const d=await act("send_message",{contact_id:last.contact_id,subject,body_text:body,in_reply_to:last.id,thread_key:(last as any).thread_key||null},"Message sent.");
-   if(d.message){setMessages(prev=>[...prev,d.message]);setDraftSubject(subject);setDraftBody("");}
+   sendingRef.current=true;
+   try {
+     const d=await act("send_message",{contact_id:last.contact_id,subject,body_text:body,in_reply_to:last.id,thread_key:(last as any).thread_key||null});
+     if(!d?.message){reportError(new Error("The server did not confirm that this message was sent. Your draft has been kept."));return;}
+     setMessages(prev=>[...prev,d.message]);
+     setDraftSubject(subject);
+     setDraftBody("");
+     reportSuccess("Message sent.");
+   } catch {
+     // act() reports the API error in the parent; keep the draft available for retry.
+   } finally {
+     sendingRef.current=false;
+   }
  }
  return <section className={"msg-app "+(selected?"thread-open":"")}>
    <aside className="msg-list">
