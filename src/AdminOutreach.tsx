@@ -468,6 +468,7 @@ function MessageCenter(props:{
  const selected=allConversations.find(c=>c.key===selectedConversation)||null;
  const [draftSubject,setDraftSubject]=useState("");
  const [draftBody,setDraftBody]=useState("");
+ const [aiGenerating,setAiGenerating]=useState(false);
  useEffect(()=>{if(selected){const last=selected.messages[selected.messages.length-1];setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));setDraftBody("");}},[selectedConversation]);
  useEffect(()=>{if(selected&&selected.messages.length){requestAnimationFrame(()=>messageEndRef.current?.scrollIntoView({block:"end"}));}},[selectedConversation,messages.length]);
  useEffect(()=>{if(!selectedConversation&&conversations.length===0)return; if(selectedConversation&&!conversations.some(c=>c.key===selectedConversation))setSelectedConversation(null)},[conversations.length,selectedConversation]);
@@ -501,6 +502,17 @@ function MessageCenter(props:{
    }
    return {visible:visible.join("\n").trim(),quoted:quoted.map(i=>lines[i]).join("\n").trim()};
  }
+ async function suggestReply(){
+   if(!selected||busy||aiGenerating)return;
+   const inbound=[...selected.messages].reverse().find(m=>m.direction==="inbound");
+   if(!inbound){return;}
+   setAiGenerating(true);
+   try{
+     const result=await act("suggest_message_reply",{message_id:inbound.id});
+     if(result.suggestion){setDraftSubject(result.suggestion.subject||draftSubject);setDraftBody(result.suggestion.body||"");}
+   }catch{/* act() displays the API error. */}
+   finally{setAiGenerating(false);}
+ }
  const sendingRef=useRef(false);
  async function send(){
    if(!selected||!draftBody.trim()||busy||sendingRef.current)return;
@@ -532,10 +544,10 @@ function MessageCenter(props:{
      </div>
    </aside>
    <section className="msg-view">
-     {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back to conversations">← Back</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span>{selected.latest.contact?.status&&<span className="msg-view-status">{selected.latest.contact.status}</span>}</div></header>
+     {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back to conversations">← Back</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span>{(()=>{const inbound=[...selected.messages].reverse().find(m=>m.direction==="inbound");const outbound=[...selected.messages].reverse().find(m=>m.direction==="outbound");const awaiting=!!inbound&&(!outbound||new Date(inbound.received_at)>new Date(outbound.received_at));return <span className="msg-view-status">{awaiting?"Awaiting reply":outbound?"Answered":selected.latest.contact?.status||"No reply yet"}</span>})()}</div></header>
        <div className="msg-thread">
          {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{dateTime(m.received_at)}</span>{statusLabel(m)&&<span>{statusLabel(m)}</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
-       <div className="msg-composer"><div className="msg-subject-row"><span className="msg-subject-label">Subject</span><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><div className="msg-compose-shell"><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(draftBody.trim())send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button type="button" className="msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.7 3.3a1 1 0 0 0-1.02-.24L3.15 9.1a1 1 0 0 0 .04 1.9l7.03 2.34 2.34 7.03a1 1 0 0 0 1.9.04l6.04-17.53a1 1 0 0 0-.8-1.58ZM11.3 12.7 5.2 10.67l12.36-4.26L11.3 12.7Zm1.42 5.13-1.36-4.08 6.17-6.17-4.81 10.25Z" fill="currentColor"/></svg></button></div></div></div>
+       <div className="msg-composer"><div style={{display:"flex",justifyContent:"flex-end",marginBottom:8}}><button type="button" className="ao-btn" onClick={suggestReply} disabled={busy||aiGenerating||!selected.messages.some(m=>m.direction==="inbound")}>{aiGenerating?"Generating…":"✦ Suggest with AI"}</button></div><div className="msg-subject-row"><span className="msg-subject-label">Subject</span><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><div className="msg-compose-shell"><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(draftBody.trim())send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button type="button" className="msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.7 3.3a1 1 0 0 0-1.02-.24L3.15 9.1a1 1 0 0 0 .04 1.9l7.03 2.34 2.34 7.03a1 1 0 0 0 1.9.04l6.04-17.53a1 1 0 0 0-.8-1.58ZM11.3 12.7 5.2 10.67l12.36-4.26L11.3 12.7Zm1.42 5.13-1.36-4.08 6.17-6.17-4.81 10.25Z" fill="currentColor"/></svg></button></div></div></div>
      </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
    </section>
  </section>;
