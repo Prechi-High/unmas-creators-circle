@@ -214,42 +214,48 @@ export default function AdminOutreach(){
 
       {tab==="overview"&&<section className="overview-page">
         <div className="ao-section overview-attention">
-          <div className="ao-row overview-section-head"><div><div className="ao-kicker">NEEDS YOUR ATTENTION</div><h2>What needs action now</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
+          <div className="ao-row overview-section-head"><div><h2>Needs your attention</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
           <div className="attention-grid">
-            <button className="attention-item" onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>replies awaiting approval</small></span><b>Review →</b></button>
-            <button className="attention-item" onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>unread conversations</small></span><b>Open →</b></button>
-            <button className="attention-item" onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>upcoming booked calls</small></span><b>View →</b></button>
+            <button className="attention-item" onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>{(analytics?.pending_approvals??pending.length)===0?"All caught up":"replies awaiting approval"}</small></span><b>Review →</b></button>
+            <button className="attention-item" onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>{unread.size===0?"All caught up":"unread conversations"}</small></span><b>Open →</b></button>
+            <button className="attention-item" onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?"No calls scheduled":"upcoming booked calls"}</small></span><b>View →</b></button>
           </div>
         </div>
 
         <div className="ao-section">
-          <div className="overview-section-head"><div><div className="ao-kicker">OUTREACH PERFORMANCE</div><h2>Performance at a glance</h2><p className="ao-muted overview-helper">Use the work tabs to move from activity → conversation → approval.</p></div></div>
+          <div className="overview-section-head"><div><h2>Outreach performance</h2></div></div>
           <div className="ao-grid overview-metrics">
-            {[["Creator replies",analytics?.inbound??0,"Inbound messages"],["Replies sent",analytics?.outbound??0,"Outbound messages"],["People replied",analytics?.replied_contacts??0,"Contacts marked replied"],["Booked calls",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
+            {[["Inbound messages",analytics?.inbound??0,"Creator messages received"],["Outbound messages",analytics?.outbound??0,"Messages sent"],["Creators who replied",analytics?.replied_contacts??0,"Unique creators"],["Booked calls",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
           </div>
         </div>
 
         <div className="ao-section overview-two">
           <div className="ao-card">
-            <div className="ao-row"><div><div className="ao-kicker">RECENT ACTIVITY</div><h2>Latest creator messages</h2></div><button className="ao-btn" onClick={()=>setTab("messages")}>Open inbox</button></div>
+            <div className="ao-row"><div><h2>Recent activity</h2></div><button className="ao-btn" onClick={()=>setTab("messages")}>Open inbox</button></div>
             <div className="activity-list">
-              {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,6).map(m=><button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
-                <span className="activity-avatar">{(m.contact?.full_name||m.from_email||m.to_email||"U").slice(0,1).toUpperCase()}</span>
-                <span className="activity-main"><strong>{m.contact?.full_name||m.from_email||m.to_email||"Creator"}</strong><small>{m.direction==="outbound"?"You: ":""}{m.body_text||m.subject||"Message"}</small></span>
-                <span className="activity-meta"><time>{new Date(m.received_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</time>{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
-              </button>)}
-              {messages.length===0&&<div className="ao-empty">No message activity yet.</div>}
-            </div>
+              {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,5).map(m=>{
+                const person=m.contact?.full_name||m.from_email||m.to_email||"Creator";
+                const email=m.direction==="inbound"?(m.from_email||m.contact?.email||""):(m.to_email||m.contact?.email||"");
+                const latestKey=String(m.contact_id||email).toLowerCase();
+                const relative=(()=>{const mins=Math.max(0,Math.floor((Date.now()-new Date(m.received_at).getTime())/60000));if(mins<1)return"just now";if(mins<60)return mins+"m ago";const hrs=Math.floor(mins/60);if(hrs<24)return hrs+"h ago";return Math.floor(hrs/24)+"d ago";})();
+                return <button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
+                  <span className="activity-avatar">{person.slice(0,1).toUpperCase()}</span>
+                  <span className="activity-main"><strong>{person}</strong><small className="activity-email">{email}</small><small>{m.direction==="outbound"?"Sent: ":""}{m.body_text||m.subject||"Message"}</small></span>
+                  <span className="activity-meta"><time>{relative}</time>{unread.has(latestKey)&&<span className="activity-unread" aria-label="Unread"></span>}{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
+                </button>;
+              })}
+              {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).length===0&&<div className="ao-empty">No message activity yet.</div>}
+            </div></div>
           </div>
           <div className="ao-card" id="booked-calls">
-            <div className="ao-row"><div><div className="ao-kicker">UPCOMING CALLS</div><h2>Schedule</h2></div><button className="ao-btn" onClick={async()=>{const d=await act("list_call_bookings");setBookings(d.bookings||[]);}}>Refresh</button></div>
-            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.</div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
+            <div className="ao-row"><div><h2>Upcoming calls</h2></div></div>
+            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.<br/><span className="ao-muted">Calls appear here when a creator books a time.</span><br/><button className="ao-btn" style={{marginTop:10}} onClick={()=>setTab("automation")}>Open booking settings</button></div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
           </div>
         </div>
 
         <div className="ao-section overview-system">
           <div className="system-status"><span className="status-dot">●</span><div><strong>Telegram</strong><small>{accounts.filter(a=>a.enabled).length} allowed account{accounts.filter(a=>a.enabled).length===1?"":"s"} · {bot?"Connected as @"+(bot.username||bot.first_name):"Not connected"}</small></div><button className="ao-btn" onClick={()=>setTab("telegram")}>Manage</button></div>
-          <div className="system-status"><span className={settings.telegram_auto_approve?"status-dot warning":"status-dot"}>●</span><div><strong>Reply approval</strong><small>{settings.telegram_auto_approve?"Auto-approval is ON":"Manual approval is ON"}</small></div><button className="ao-btn" onClick={()=>setTab("automation")}>Configure</button></div>
+          <div className="system-status"><span className={settings.telegram_auto_approve?"status-dot warning":"status-dot neutral"}>●</span><div><strong>Reply approval</strong><small><span className={"approval-mode "+(settings.telegram_auto_approve?"approval-auto":"approval-manual")}>{settings.telegram_auto_approve?"AUTOMATIC":"MANUAL"}</span> {settings.telegram_auto_approve?"AI replies can send automatically":"Every AI reply waits for approval"}</small></div><button className="ao-btn" onClick={()=>setTab("automation")}>Configure</button></div>
         </div>
       </section>}
 
