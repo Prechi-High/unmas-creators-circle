@@ -225,7 +225,7 @@ export default function AdminOutreach(){
           <div className="system-status"><span className="status-dot">●</span><div><strong>Telegram</strong><small>{accounts.filter(a=>a.enabled).length} allowed account{accounts.filter(a=>a.enabled).length===1?"":"s"} · {bot?"Connected as @"+(bot.username||bot.first_name):"Not connected"}</small></div><button className="ao-btn" onClick={()=>setTab("telegram")}>Manage</button></div>
           <div className="system-status"><span className={settings.telegram_auto_approve?"status-dot warning":"status-dot"}>●</span><div><strong>Reply approval</strong><small>{settings.telegram_auto_approve?"Auto-approval is ON":"Manual approval is ON"}</small></div><button className="ao-btn" onClick={()=>setTab("automation")}>Configure</button></div>
         </div>
-      </section>
+      </section>}
 
       {tab==="messages"&&<MessageCenter
         messages={messages}
@@ -272,7 +272,7 @@ export default function AdminOutreach(){
             const label=(p.message as any)?.ai_label||"";const q=replySearch.trim().toLowerCase();const hay=[p.contact?.full_name,p.contact?.email,p.message?.from_email,p.message?.body_text,p.ai_reason,p.suggested_body].map(v=>String(v||"").toLowerCase()).join(" ");return (!q||hay.includes(q))&&(replyFilter==="pending"||replyFilter==="all"||label===replyFilter);
           }).length===0&&<div className="ao-card reply-empty"><strong>No matching replies.</strong><span>Try another filter or search term.</span></div>}
         </div>
-      </section>
+      </section>}
 
       {tab==="templates"&&<section className="ao-two">
         <div className="ao-card"><div className="ao-kicker">REPLY LIBRARY</div><h2>{template.id?"Edit reply":"Create reply"}</h2><p className="ao-muted">Use tags such as <code>interested</code>, <code>pricing</code>, <code>more-info</code>, <code>call</code> or <code>general</code>.</p>
