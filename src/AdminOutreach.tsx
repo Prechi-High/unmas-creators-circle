@@ -282,7 +282,7 @@ export default function AdminOutreach(){
         </div>
         <div className="reply-toolbar">
           <input className="reply-search" value={replySearch} onChange={e=>setReplySearch(e.target.value)} placeholder="Search creator or message" />
-          <div className="reply-filters">{(["pending","all","interested","question"] as const).map(f=><button className={"msg-filter "+(replyFilter===f?"active":"")} key={f} onClick={()=>setReplyFilter(f)}>{f==="pending"?"Needs approval":f==="question"?"Questions":f[0].toUpperCase()+f.slice(1)}</button>)}</div>
+          <div className="reply-filters">{(["pending","all","interested","needs-info"] as const).map(f=><button className={"msg-filter "+(replyFilter===f?"active":"")} key={f} onClick={()=>setReplyFilter(f)}>{f==="pending"?"Needs approval":f==="needs-info"?"Needs info":f[0].toUpperCase()+f.slice(1)}</button>)}</div>
         </div>
         <div className="reply-queue">
           {pending.filter(p=>{
