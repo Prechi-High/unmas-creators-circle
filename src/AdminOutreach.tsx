@@ -7,14 +7,20 @@ type Template = { id:string; name:string; tags:string[]; subject:string|null; bo
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
 type Analytics = { inbound:number; outbound:number; replied_contacts:number; campaigns_sent:number; booked_calls:number; pending_approvals:number };
 type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
-type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; contact?:{email:string;full_name:string|null;status:string}|null };
+type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; thread_key?:string|null; in_reply_to?:string|null; provider_message_id?:string|null; contact?:{email:string;full_name:string|null;status:string}|null };
 
 function messageContactEmail(m:Message):string {
   const directional=m.direction==="inbound"?m.from_email:m.to_email;
   return String(directional||m.contact?.email||m.from_email||m.to_email||"").trim().toLowerCase();
 }
 function messageConversationKey(m:Message):string {
-  return String(m.contact_id||(m as any).thread_key||messageContactEmail(m)).trim().toLowerCase();
+  const email=messageContactEmail(m);
+  // IMAP References are stored as a space-separated list; the first ID is the thread root.
+  const threadSource=String(m.thread_key||m.in_reply_to||m.provider_message_id||"").trim();
+  const root=threadSource.match(/<[^>]+>|\\S+/)?.[0]?.toLowerCase()||"";
+  if(root)return `${email}|${root}`;
+  const subject=String(m.subject||"").replace(/^(?:re|fw|fwd)\\s*:\\s*/i,"").trim().toLowerCase();
+  return `${email}|subject:${subject||m.contact_id||"unknown"}`;
 }
 const READ_MESSAGES_STORAGE_KEY="unmask_creator_outreach_read_at_v1";
 
