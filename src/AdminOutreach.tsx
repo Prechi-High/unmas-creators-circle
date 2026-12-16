@@ -6,7 +6,7 @@ type Account = { id:string; telegram_user_id:string; display_name:string|null; e
 type Template = { id:string; name:string; tags:string[]; subject:string|null; body_text:string; is_active:boolean };
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
 type Analytics = { inbound:number; outbound:number; replied_contacts:number; campaigns_sent:number; booked_calls:number; pending_approvals:number };
-type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
+type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };\ntype Creator = { id:string; email:string; full_name:string|null; source:string|null; tags:string[]; status:string; notes:string|null; phone?:string|null; platform?:string|null; social_handle?:string|null; last_contacted_at?:string|null; next_followup_at?:string|null };\ntype Followup = { id:string; contact_id:string; due_at:string; status:string; subject:string|null; body_text:string|null; notes:string|null; contact?:Creator };
 type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; thread_key?:string|null; in_reply_to?:string|null; provider_message_id?:string|null; contact?:{email:string;full_name:string|null;status:string}|null };
 
 function messageContactEmail(m:Message):string {
@@ -149,7 +149,7 @@ export default function AdminOutreach(){
   const [pending,setPending]=useState<Pending[]>([]);
   const [templates,setTemplates]=useState<Template[]>([]);
   const [accounts,setAccounts]=useState<Account[]>([]);
-  const [bookings,setBookings]=useState<Booking[]>([]);
+  const [bookings,setBookings]=useState<Booking[]>([]);\n  const [creators,setCreators]=useState<Creator[]>([]);\n  const [followups,setFollowups]=useState<Followup[]>([]);\n  const [campaigns,setCampaigns]=useState<any[]>([]);\n  const [creatorSearch,setCreatorSearch]=useState("");\n  const [selectedCreator,setSelectedCreator]=useState<Creator|null>(null);\n  const [creatorInsight,setCreatorInsight]=useState<any>(null);\n  const [followupDraft,setFollowupDraft]=useState({contact_id:"",due_at:"",subject:"",body_text:"",notes:""});
   const [messages,setMessages]=useState<Message[]>([]);
   const [messageFilter,setMessageFilter]=useState<"all"|"inbound"|"outbound">("all");
   const [messageSearch,setMessageSearch]=useState("");
@@ -176,9 +176,9 @@ export default function AdminOutreach(){
     try{
       const results=await Promise.all([
         api("outreach_analytics",auth),api("list_pending_replies",auth),api("list_reply_templates",auth),
-        api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300})
+        api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300}),api("list_contacts",auth),api("list_followups",auth),api("campaign_analytics",auth)
       ]);
-      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);
+      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);setCreators(results[8].contacts||[]);setFollowups(results[9].followups||[]);setCampaigns(results[10].campaigns||[]);
       const latestInboundByKey=new Map<string,Message>();
       for(const m of (results[7].messages||[]) as Message[]){
         if(m.direction!=="inbound")continue;
@@ -252,7 +252,7 @@ export default function AdminOutreach(){
       <nav className="ao-tabs" aria-label="Outreach navigation">
         <div className="ao-nav-group ao-nav-work">
           <span className="ao-nav-label">WORK</span>
-          {(["overview","messages","replies"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+          {(["overview","messages","replies","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
         </div>
         <button className={"ao-tab ao-more-tab "+(showMoreNav?"active":"")} onClick={()=>setShowMoreNav(v=>!v)} aria-expanded={showMoreNav}>More <span aria-hidden="true">⌄</span></button>
         <div className={"ao-nav-group ao-nav-config "+(showMoreNav?"open":"")}>
@@ -352,6 +352,34 @@ export default function AdminOutreach(){
           }).length===0&&<div className="ao-card reply-empty"><strong>No matching replies.</strong><span>Try another filter or search term.</span></div>}
         </div>
       </section>}
+
+      {tab==="creators"&&<section className="ao-two">
+        <div className="ao-card"><div className="ao-kicker">CREATOR PROFILES</div><h2>{creators.length} creators</h2><input className="msg-search" value={creatorSearch} onChange={e=>setCreatorSearch(e.target.value)} placeholder="Search creators" />
+          {creators.filter(c=>{const q=creatorSearch.toLowerCase();return !q||[c.full_name,c.email,c.platform,c.social_handle,c.status].some(v=>String(v||"").toLowerCase().includes(q));}).map(c=><button key={c.id} className="ao-item" style={{width:"100%",textAlign:"left"}} onClick={async()=>{setSelectedCreator(c);try{setCreatorInsight(await act("creator_insights",{contact_id:c.id}));}catch{}}}><div className="ao-row"><strong>{c.full_name||c.email}</strong><span className="ao-badge">{c.status}</span></div><div className="ao-muted">{c.email} · {c.platform||"platform not set"} {c.social_handle||""}</div></button>)}
+          {creators.length===0&&<div className="ao-empty">No creators yet.</div>}
+        </div>
+        <div className="ao-card">{selectedCreator?<><div className="ao-kicker">CREATOR PROFILE</div><h2>{selectedCreator.full_name||selectedCreator.email}</h2><div className="ao-form">
+          <div className="ao-field"><label>Status</label><select value={selectedCreator.status||"new"} onChange={e=>setSelectedCreator({...selectedCreator,status:e.target.value})}><option>new</option><option>contacted</option><option>replied</option><option>interested</option><option>negotiating</option><option>call_booked</option><option>converted</option><option>not_interested</option><option>closed</option></select></div>
+          <div className="ao-field"><label>Phone</label><input value={selectedCreator.phone||""} onChange={e=>setSelectedCreator({...selectedCreator,phone:e.target.value})}/></div>
+          <div className="ao-field"><label>Platform</label><input value={selectedCreator.platform||""} onChange={e=>setSelectedCreator({...selectedCreator,platform:e.target.value})}/></div>
+          <div className="ao-field"><label>Social handle</label><input value={selectedCreator.social_handle||""} onChange={e=>setSelectedCreator({...selectedCreator,social_handle:e.target.value})}/></div>
+          <div className="ao-field"><label>Notes</label><textarea value={selectedCreator.notes||""} onChange={e=>setSelectedCreator({...selectedCreator,notes:e.target.value})}/></div>
+          <button className="ao-btn primary" onClick={async()=>{const d=await act("update_contact_profile",{id:selectedCreator.id,...selectedCreator},"Creator profile saved.");setSelectedCreator(d.contact);setCreators(x=>x.map(c=>c.id===d.contact.id?d.contact:c));}}>Save profile</button>
+        </div>{creatorInsight&&<div className="ao-ok" style={{marginTop:16}}><strong>AI insight:</strong> {creatorInsight.summary}</div>}</>:<div className="ao-empty">Select a creator to view their profile and AI insight.</div>}</div>
+      </section>}
+
+      {tab==="followups"&&<section className="ao-two">
+        <div className="ao-card"><div className="ao-kicker">FOLLOW-UPS</div><h2>Schedule follow-up</h2><div className="ao-form">
+          <div className="ao-field"><label>Creator</label><select value={followupDraft.contact_id} onChange={e=>setFollowupDraft({...followupDraft,contact_id:e.target.value})}><option value="">Select creator</option>{creators.map(c=><option key={c.id} value={c.id}>{c.full_name||c.email}</option>)}</select></div>
+          <div className="ao-field"><label>Due</label><input type="datetime-local" value={followupDraft.due_at} onChange={e=>setFollowupDraft({...followupDraft,due_at:e.target.value})}/></div>
+          <div className="ao-field"><label>Subject</label><input value={followupDraft.subject} onChange={e=>setFollowupDraft({...followupDraft,subject:e.target.value})}/></div>
+          <div className="ao-field"><label>Draft</label><textarea value={followupDraft.body_text} onChange={e=>setFollowupDraft({...followupDraft,body_text:e.target.value})}/></div>
+          <button className="ao-btn primary" onClick={async()=>{const d=await act("save_followup",followupDraft,"Follow-up scheduled.");setFollowups(x=>[...x,d.followup]);setFollowupDraft({contact_id:"",due_at:"",subject:"",body_text:"",notes:""});}}>Schedule follow-up</button>
+        </div></div>
+        <div className="ao-card"><div className="ao-kicker">UPCOMING</div><h2>{followups.filter(f=>f.status==="pending").length} pending</h2>{followups.filter(f=>f.status==="pending").map(f=><div className="ao-item" key={f.id}><div className="ao-row"><strong>{f.contact?.full_name||f.contact?.email||"Creator"}</strong><span>{new Date(f.due_at).toLocaleString("en-NG")}</span></div><div className="ao-muted">{f.subject||"Follow-up"}</div><button className="ao-btn" onClick={async()=>{await act("complete_followup",{id:f.id},"Follow-up completed.");setFollowups(x=>x.map(v=>v.id===f.id?{...v,status:"completed"}:v));}}>Mark complete</button></div>)}{followups.filter(f=>f.status==="pending").length===0&&<div className="ao-empty">No follow-ups scheduled.</div>}</div>
+      </section>}
+
+      {tab==="analytics"&&<section className="ao-section"><div className="ao-card"><div className="ao-kicker">CAMPAIGN ANALYTICS</div><h2>Campaign performance</h2><div className="ao-grid overview-metrics">{[["Total sent",campaigns.reduce((n,c)=>n+Number(c.sent||0),0)],["Failed",campaigns.reduce((n,c)=>n+Number(c.failed||0),0)],["Campaigns",campaigns.length],["Reply rate",analytics?.outbound?((Number(analytics.inbound||0)/Number(analytics.outbound))*100).toFixed(1)+"%":"—"]].map(([a,b])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div></div>)}</div>{campaigns.map(c=><div className="ao-item" key={c.id}><div className="ao-row"><strong>{c.subject}</strong><span className="ao-badge">{c.status}</span></div><div className="ao-muted">Sent {c.sent} · Failed {c.failed}</div></div>)}</div></section>}
 
       {tab==="templates"&&<section className="ao-two">
         <div className="ao-card"><div className="ao-kicker">REPLY LIBRARY</div><h2>{template.id?"Edit reply":"Create reply"}</h2><p className="ao-muted">Use tags such as <code>interested</code>, <code>pricing</code>, <code>more-info</code>, <code>call</code> or <code>general</code>.</p>
