@@ -76,12 +76,15 @@ const css = String.raw`
 .msg-subject-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eee7e5;padding:0 2px 8px;margin-bottom:8px}
 .msg-subject-label{font-size:12px;font-weight:700;color:#5f5858}
 .msg-subject{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:13px;color:#292526;padding:3px 0}
-.msg-compose-row{display:flex;align-items:flex-end;gap:9px;margin:0}
-.msg-compose-row textarea{flex:1;min-width:0;min-height:46px;max-height:140px;resize:none;border:1px solid #ddd5d3;border-radius:22px;outline:none;padding:11px 15px;line-height:1.4;background:#faf8f7;font-size:14px;color:#292526}
-.msg-compose-row textarea:focus,.msg-subject:focus{outline:none}
-.msg-send{flex:0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:0}
-.msg-send::after{content:"➤";font-size:18px;line-height:1}.msg-send:disabled{opacity:.45}
-.msg-search:focus-visible,.msg-filter:focus-visible,.msg-test:focus-within,.msg-conv:focus-visible,.msg-back:focus-visible,.msg-subject:focus-visible,.msg-compose-row textarea:focus-visible,.msg-send:focus-visible{outline:2px solid #750018;outline-offset:2px}
+.msg-compose-shell{position:relative;width:100%;min-width:0}
+.msg-compose-row{display:block;width:100%;margin:0}
+.msg-compose-row textarea{display:block;width:100%;box-sizing:border-box;min-width:0;min-height:46px;max-height:140px;resize:none;border:1px solid #ddd5d3;border-radius:22px;outline:none;padding:11px 62px 11px 15px;line-height:1.4;background:#faf8f7;font-size:14px;color:#292526}
+.msg-compose-row textarea:focus{outline:2px solid #750018;outline-offset:2px;border-color:#750018;background:#fff}
+.msg-send{position:absolute;right:7px;bottom:7px;width:36px;height:36px;min-width:36px;min-height:36px;margin:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;font-size:0;line-height:0;background:#750018;color:#fff;cursor:pointer}
+.msg-send:hover:not(:disabled){background:#5f0013}
+.msg-send:disabled{background:#d7d3d2;color:#8a8482;opacity:1;cursor:not-allowed}
+.msg-send svg{display:block;width:18px;height:18px;flex:0 0 auto}
+.msg-search:focus-visible,.msg-filter:focus-visible,.msg-test:focus-within,.msg-conv:focus-visible,.msg-back:focus-visible,.msg-subject:focus-visible,.msg-send:focus-visible{outline:2px solid #750018;outline-offset:2px}
 @media(max-width:1100px) and (min-width:801px){.msg-app{grid-template-columns:300px minmax(0,1fr)}.msg-bubble{max-width:76%}}
 @media(max-width:800px){
  .ao-wrap-messages{padding:0;height:calc(100vh - 76px)}
@@ -96,9 +99,8 @@ const css = String.raw`
  .msg-composer{padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
  .msg-subject-row{padding-bottom:7px;margin-bottom:7px}
  .msg-subject{font-size:13px}
- .msg-compose-row{gap:7px}
- .msg-compose-row textarea{min-height:42px;max-height:112px;padding:10px 14px;font-size:15px}
- .msg-send{width:42px;height:42px}
+ .msg-compose-row textarea{min-height:42px;max-height:112px;padding:10px 58px 10px 14px;font-size:15px}
+ .msg-send{right:6px;bottom:6px;width:38px;height:38px;min-width:38px;min-height:38px}
 }
 @media(min-width:801px){.msg-list{display:flex!important}.msg-view{display:flex!important}}
 
@@ -481,7 +483,7 @@ function MessageCenter(props:{
      {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back to conversations">← Back</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span>{selected.latest.contact?.status&&<span className="msg-view-status">{selected.latest.contact.status}</span>}</div></header>
        <div className="msg-thread">
          {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{dateTime(m.received_at)}</span>{statusLabel(m)&&<span>{statusLabel(m)}</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
-       <div className="msg-composer"><div className="msg-subject-row"><span className="msg-subject-label">Subject</span><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button className="ao-btn primary msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send reply" title="Send reply">Send</button></div></div>
+       <div className="msg-composer"><div className="msg-subject-row"><span className="msg-subject-label">Subject</span><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><div className="msg-compose-shell"><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(draftBody.trim())send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button type="button" className="msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.7 3.3a1 1 0 0 0-1.02-.24L3.15 9.1a1 1 0 0 0 .04 1.9l7.03 2.34 2.34 7.03a1 1 0 0 0 1.9.04l6.04-17.53a1 1 0 0 0-.8-1.58ZM11.3 12.7 5.2 10.67l12.36-4.26L11.3 12.7Zm1.42 5.13-1.36-4.08 6.17-6.17-4.81 10.25Z" fill="currentColor"/></svg></button></div></div></div>
      </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
    </section>
  </section>;
