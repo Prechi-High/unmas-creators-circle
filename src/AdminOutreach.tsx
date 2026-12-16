@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const OUTREACH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach";
-type Tab = "overview" | "messages" | "replies" | "templates" | "telegram" | "automation" | "settings";
+type Tab = "overview" | "messages" | "replies" | "creators" | "followups" | "analytics" | "templates" | "telegram" | "automation" | "settings";
 type Account = { id:string; telegram_user_id:string; display_name:string|null; enabled:boolean; created_at:string };
 type Template = { id:string; name:string; tags:string[]; subject:string|null; body_text:string; is_active:boolean };
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
@@ -156,6 +156,7 @@ export default function AdminOutreach(){
   const [followups,setFollowups]=useState<Followup[]>([]);
   const [campaigns,setCampaigns]=useState<any[]>([]);
   const [creatorSearch,setCreatorSearch]=useState("");
+  const [creatorTagFilter,setCreatorTagFilter]=useState("all");
   const [selectedCreator,setSelectedCreator]=useState<Creator|null>(null);
   const [creatorInsight,setCreatorInsight]=useState<any>(null);
   const [followupDraft,setFollowupDraft]=useState({contact_id:"",due_at:"",subject:"",body_text:"",notes:""});
@@ -363,8 +364,9 @@ export default function AdminOutreach(){
       </section>}
 
       {tab==="creators"&&<section className="ao-two">
-        <div className="ao-card"><div className="ao-kicker">CREATOR PROFILES</div><h2>{creators.length} creators</h2><input className="msg-search" value={creatorSearch} onChange={e=>setCreatorSearch(e.target.value)} placeholder="Search creators" />
-          {creators.filter(c=>{const q=creatorSearch.toLowerCase();return !q||[c.full_name,c.email,c.platform,c.social_handle,c.status].some(v=>String(v||"").toLowerCase().includes(q));}).map(c=><button key={c.id} className="ao-item" style={{width:"100%",textAlign:"left"}} onClick={async()=>{setSelectedCreator(c);try{setCreatorInsight(await act("creator_insights",{contact_id:c.id}));}catch{}}}><div className="ao-row"><strong>{c.full_name||c.email}</strong><span className="ao-badge">{c.status}</span></div><div className="ao-muted">{c.email} · {c.platform||"platform not set"} {c.social_handle||""}</div></button>)}
+        <div className="ao-card"><div className="ao-kicker">CONTACT DIRECTORY</div><h2>{creators.length} contacts</h2><input className="msg-search" value={creatorSearch} onChange={e=>setCreatorSearch(e.target.value)} placeholder="Search creators, brands, vendors or tags" />
+          <div className="ao-field" style={{marginTop:10}}><label>Filter by tag</label><select value={creatorTagFilter} onChange={e=>setCreatorTagFilter(e.target.value)}><option value="all">All contacts</option>{["creator","brand","vendor",...Array.from(new Set(creators.flatMap(c=>c.tags||[]).map(t=>String(t).toLowerCase())))].filter((t,i,a)=>a.indexOf(t)===i).map(t=><option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)}</option>)}</select></div>
+          {creators.filter(c=>{const q=creatorSearch.toLowerCase();const matchesSearch=!q||[c.full_name,c.email,c.platform,c.social_handle,c.status,...(c.tags||[])].some(v=>String(v||"").toLowerCase().includes(q));const matchesTag=creatorTagFilter==="all"||(c.tags||[]).some(t=>String(t).toLowerCase()===creatorTagFilter);return matchesSearch&&matchesTag;}).map(c=><button key={c.id} className="ao-item" style={{width:"100%",textAlign:"left"}} onClick={async()=>{setSelectedCreator(c);try{setCreatorInsight(await act("creator_insights",{contact_id:c.id}));}catch{}}}><div className="ao-row"><strong>{c.full_name||c.email}</strong><span className="ao-badge">{c.status}</span></div><div className="ao-muted">{c.email} · {c.platform||"platform not set"} {c.social_handle||""}</div></button>)}
           {creators.length===0&&<div className="ao-empty">No creators yet.</div>}
         </div>
         <div className="ao-card">{selectedCreator?<><div className="ao-kicker">CREATOR PROFILE</div><h2>{selectedCreator.full_name||selectedCreator.email}</h2><div className="ao-form">
@@ -372,7 +374,7 @@ export default function AdminOutreach(){
           <div className="ao-field"><label>Phone</label><input value={selectedCreator.phone||""} onChange={e=>setSelectedCreator({...selectedCreator,phone:e.target.value})}/></div>
           <div className="ao-field"><label>Platform</label><input value={selectedCreator.platform||""} onChange={e=>setSelectedCreator({...selectedCreator,platform:e.target.value})}/></div>
           <div className="ao-field"><label>Social handle</label><input value={selectedCreator.social_handle||""} onChange={e=>setSelectedCreator({...selectedCreator,social_handle:e.target.value})}/></div>
-          <div className="ao-field"><label>Notes</label><textarea value={selectedCreator.notes||""} onChange={e=>setSelectedCreator({...selectedCreator,notes:e.target.value})}/></div>
+          <div className="ao-field"><label>Tags</label><div className="ao-actions">{["creator","brand","vendor"].map(tag=><button type="button" key={tag} className={"ao-btn "+((selectedCreator.tags||[]).some(t=>t.toLowerCase()===tag)?"primary":"")} onClick={()=>setSelectedCreator({...selectedCreator,tags:(selectedCreator.tags||[]).some(t=>t.toLowerCase()===tag)?(selectedCreator.tags||[]).filter(t=>t.toLowerCase()!==tag):[...(selectedCreator.tags||[]),tag]})}>{tag[0].toUpperCase()+tag.slice(1)}</button>)}</div><input value={(selectedCreator.tags||[]).join(", ")} onChange={e=>setSelectedCreator({...selectedCreator,tags:Array.from(new Set(e.target.value.split(",").map(t=>t.trim()).filter(Boolean)))})} placeholder="Add tags separated by commas, e.g. skincare, beauty, potential partner"/><small className="ao-muted">A contact can have multiple tags. Use the quick tags above or add your own.</small></div><div className="ao-field"><label>Notes</label><textarea value={selectedCreator.notes||""} onChange={e=>setSelectedCreator({...selectedCreator,notes:e.target.value})}/></div>
           <button className="ao-btn primary" onClick={async()=>{const d=await act("update_contact_profile",{id:selectedCreator.id,...selectedCreator},"Creator profile saved.");setSelectedCreator(d.contact);setCreators(x=>x.map(c=>c.id===d.contact.id?d.contact:c));}}>Save profile</button>
         </div>{creatorInsight&&<div className="ao-ok" style={{marginTop:16}}><strong>AI insight:</strong> {creatorInsight.summary}</div>}</>:<div className="ao-empty">Select a creator to view their profile and AI insight.</div>}</div>
       </section>}
