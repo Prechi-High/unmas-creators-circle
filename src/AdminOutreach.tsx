@@ -6,7 +6,9 @@ type Account = { id:string; telegram_user_id:string; display_name:string|null; e
 type Template = { id:string; name:string; tags:string[]; subject:string|null; body_text:string; is_active:boolean };
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
 type Analytics = { inbound:number; outbound:number; replied_contacts:number; campaigns_sent:number; booked_calls:number; pending_approvals:number };
-type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };\ntype Creator = { id:string; email:string; full_name:string|null; source:string|null; tags:string[]; status:string; notes:string|null; phone?:string|null; platform?:string|null; social_handle?:string|null; last_contacted_at?:string|null; next_followup_at?:string|null };\ntype Followup = { id:string; contact_id:string; due_at:string; status:string; subject:string|null; body_text:string|null; notes:string|null; contact?:Creator };
+type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
+type Creator = { id:string; email:string; full_name:string|null; source:string|null; tags:string[]; status:string; notes:string|null; phone?:string|null; platform?:string|null; social_handle?:string|null; last_contacted_at?:string|null; next_followup_at?:string|null };
+type Followup = { id:string; contact_id:string; due_at:string; status:string; subject:string|null; body_text:string|null; notes:string|null; contact?:Creator };
 type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; thread_key?:string|null; in_reply_to?:string|null; provider_message_id?:string|null; contact?:{email:string;full_name:string|null;status:string}|null };
 
 function messageContactEmail(m:Message):string {
@@ -149,7 +151,14 @@ export default function AdminOutreach(){
   const [pending,setPending]=useState<Pending[]>([]);
   const [templates,setTemplates]=useState<Template[]>([]);
   const [accounts,setAccounts]=useState<Account[]>([]);
-  const [bookings,setBookings]=useState<Booking[]>([]);\n  const [creators,setCreators]=useState<Creator[]>([]);\n  const [followups,setFollowups]=useState<Followup[]>([]);\n  const [campaigns,setCampaigns]=useState<any[]>([]);\n  const [creatorSearch,setCreatorSearch]=useState("");\n  const [selectedCreator,setSelectedCreator]=useState<Creator|null>(null);\n  const [creatorInsight,setCreatorInsight]=useState<any>(null);\n  const [followupDraft,setFollowupDraft]=useState({contact_id:"",due_at:"",subject:"",body_text:"",notes:""});
+  const [bookings,setBookings]=useState<Booking[]>([]);
+  const [creators,setCreators]=useState<Creator[]>([]);
+  const [followups,setFollowups]=useState<Followup[]>([]);
+  const [campaigns,setCampaigns]=useState<any[]>([]);
+  const [creatorSearch,setCreatorSearch]=useState("");
+  const [selectedCreator,setSelectedCreator]=useState<Creator|null>(null);
+  const [creatorInsight,setCreatorInsight]=useState<any>(null);
+  const [followupDraft,setFollowupDraft]=useState({contact_id:"",due_at:"",subject:"",body_text:"",notes:""});
   const [messages,setMessages]=useState<Message[]>([]);
   const [messageFilter,setMessageFilter]=useState<"all"|"inbound"|"outbound">("all");
   const [messageSearch,setMessageSearch]=useState("");
