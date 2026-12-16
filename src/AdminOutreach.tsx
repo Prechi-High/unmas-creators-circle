@@ -67,22 +67,33 @@ const css = String.raw`
 .msg-view-head{padding:14px 18px;border-bottom:1px solid #e7e0df;background:#fff;display:flex;align-items:center;gap:12px;flex:0 0 auto}
 .msg-back{display:none;border:0;background:transparent;font-size:20px;padding:4px;cursor:pointer}
 .msg-view-title{min-width:0}.msg-view-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msg-view-title span{display:block;color:#766f6f;font-size:12px;margin-top:2px}
-.msg-thread{min-height:0;flex:1;overflow:auto;padding:22px 22px 16px;display:flex;flex-direction:column;gap:12px}
+.msg-thread{min-height:0;flex:1;overflow:auto;padding:22px 22px 16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .msg-empty{margin:auto;text-align:center;color:#766f6f}.msg-empty strong{display:block;color:#4f4949;margin-bottom:5px}
 .msg-bubble-row{display:flex}.msg-bubble-row.inbound{justify-content:flex-start}.msg-bubble-row.outbound{justify-content:flex-end}
 .msg-bubble{max-width:min(720px,78%);padding:10px 12px;border-radius:15px;background:#eeeae8;color:#292526;white-space:pre-wrap;line-height:1.48;font-size:14px}
 .msg-bubble-row.outbound .msg-bubble{background:#750018;color:#fff;border-bottom-right-radius:5px}.msg-bubble-row.inbound .msg-bubble{border-bottom-left-radius:5px}
 .msg-meta{font-size:10px;opacity:.7;margin-top:7px;display:flex;gap:7px;justify-content:flex-end}.msg-quote-toggle{border:0;background:transparent;color:inherit;text-decoration:underline;opacity:.8;font-size:11px;padding:0;cursor:pointer;margin-bottom:7px}
-.msg-composer{flex:0 0 auto;border-top:1px solid #e7e0df;background:#fff;padding:10px 14px}
-.msg-subject{width:100%;border:0;border-bottom:1px solid #eee7e5;padding:6px 4px 9px;outline:none;font-size:12px}
-.msg-compose-row{display:flex;align-items:flex-end;gap:8px;margin-top:6px}.msg-compose-row textarea{flex:1;min-height:42px;max-height:140px;resize:none;border:0;outline:none;padding:8px 4px;line-height:1.4}.msg-send{flex:0 0 auto}
+.msg-composer{flex:0 0 auto;border-top:1px solid #e7e0df;background:#fff;padding:10px 14px 12px}
+.msg-reply-context{font-size:11px;color:#766f6f;padding:0 4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-compose-row{display:flex;align-items:flex-end;gap:9px;margin:0}
+.msg-compose-row textarea{flex:1;min-height:44px;max-height:132px;resize:none;border:1px solid #ddd5d3;border-radius:22px;outline:none;padding:11px 15px;line-height:1.4;background:#faf8f7;font-size:14px}
+.msg-compose-row textarea:focus{border-color:#b97986;background:#fff;box-shadow:0 0 0 2px rgba(117,0,24,.08)}
+.msg-send{flex:0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:0}
+.msg-send::after{content:"➤";font-size:18px;line-height:1}
+.msg-send:disabled{opacity:.45}
 @media(max-width:800px){
  .ao-wrap-messages{padding:0;height:calc(100vh - 76px)}
  .ao-wrap-messages .ao-tabs{padding:0 12px;margin:10px 0}
  .msg-app{border-left:0;border-right:0;border-radius:0;grid-template-columns:1fr}
  .msg-list{border-right:0}.msg-view{display:none}
  .msg-app.thread-open .msg-list{display:none}.msg-app.thread-open .msg-view{display:flex}
- .msg-back{display:block}.msg-thread{padding:16px 12px}.msg-bubble{max-width:88%}
+ .msg-back{display:block}.msg-thread{padding:14px 10px 10px}.msg-bubble{max-width:88%}
+ .msg-view-head{padding:11px 12px}
+ .msg-composer{padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
+ .msg-reply-context{padding:0 8px 6px;font-size:10px}
+ .msg-compose-row{gap:7px}
+ .msg-compose-row textarea{min-height:42px;max-height:110px;padding:10px 14px;font-size:15px}
+ .msg-send{width:42px;height:42px}
 }
 @media(min-width:801px){.msg-list{display:flex!important}.msg-view{display:flex!important}}
 `;
@@ -463,7 +474,7 @@ function MessageCenter(props:{
      {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back">‹</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span></div></header>
        <div className="msg-thread">
          {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button className="msg-quote-toggle" onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{time(m.received_at)}</span>{m.direction==="outbound"&&<span>Sent</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
-       <div className="msg-composer"><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} placeholder="Subject" /><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…"/><button className="ao-btn primary msg-send" disabled={busy||!draftBody.trim()} onClick={send}>Send</button></div></div>
+       <div className="msg-composer"><div className="msg-reply-context">Replying to: {draftSubject}</div><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button className="ao-btn primary msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send reply" title="Send reply">Send</button></div></div>
      </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
    </section>
  </section>;
