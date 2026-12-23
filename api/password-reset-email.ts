@@ -18,8 +18,16 @@ function validEmail(value: unknown): value is string {
 }
 
 function safeActionLink(value: unknown): value is string {
-  if (typeof value !== "string" || !value.startsWith(SUPABASE_URL + "/auth/v1/verify?")) return false;
-  return value.includes(encodeURIComponent(RESET_REDIRECT)) || value.includes(RESET_REDIRECT);
+  if (typeof value !== "string") return false;
+  try {
+    const link = new URL(value);
+    const expected = new URL(SUPABASE_URL);
+    if (link.origin !== expected.origin || link.pathname !== "/auth/v1/verify") return false;
+    const redirectTo = link.searchParams.get("redirect_to");
+    return redirectTo === RESET_REDIRECT;
+  } catch {
+    return false;
+  }
 }
 
 async function validateServiceKey(token: string) {
