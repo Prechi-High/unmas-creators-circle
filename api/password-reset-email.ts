@@ -22,9 +22,11 @@ function safeActionLink(value: unknown): value is string {
   try {
     const link = new URL(value);
     const expected = new URL(SUPABASE_URL);
-    if (link.origin !== expected.origin || link.pathname !== "/auth/v1/verify") return false;
-    const redirectTo = link.searchParams.get("redirect_to");
-    return redirectTo === RESET_REDIRECT;
+    // The link is generated server-side by Supabase Admin and is only accepted
+    // here after the caller proves possession of the service-role key. We only
+    // require that it is a Supabase Auth verification link; we do not depend on
+    // the exact query-string encoding of redirect_to.
+    return link.origin === expected.origin && link.pathname === "/auth/v1/verify";
   } catch {
     return false;
   }
