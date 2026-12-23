@@ -199,11 +199,11 @@ function Login() {
   const [password,setPassword]=useState("");
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
-  if (!supabaseConfigured) return <SetupNotice />;
 
   async function submit(e:React.FormEvent) {
     e.preventDefault(); setLoading(true); setError("");
     try {
+      if (!supabaseConfigured) throw new Error("Supabase is not configured.");
       const data=await creatorApi("login",{email:email.trim(),password});
       await supabase!.auth.setSession({
         access_token:data.session.access_token,
@@ -221,10 +221,90 @@ function Login() {
     <form className="form" onSubmit={submit}>
       <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
       <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Your password" required />
+      <div className="form-row-between"><span /><Link className="form-link" to="/forgot-password">Forgot password?</Link></div>
       {error && <div className="error">{error}</div>}
       <button className="button button-primary button-block" type="submit" disabled={loading}>{loading?"Signing in…":"Sign in"}</button>
       <p className="form-footer">New here? <Link to="/signup">Create a Circle</Link></p>
     </form>
+  </AuthLayout>;
+}
+
+function ForgotPassword() {
+  const [email,setEmail]=useState("");
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const [loading,setLoading]=useState(false);
+
+  async function submit(e:React.FormEvent) {
+    e.preventDefault(); setError(""); setMessage(""); setLoading(true);
+    try {
+      await creatorApi("forgot-password",{email:email.trim()});
+      setMessage("If an account exists for that email, we’ve sent a password reset link. Check your inbox and spam folder.");
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Could not send a reset link.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return <AuthLayout title="Reset your password" subtitle="Enter the email connected to your Creator Circle and we’ll send you a secure reset link.">
+    {!message ? <form className="form" onSubmit={submit}>
+      <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required />
+      {error && <div className="error">{error}</div>}
+      <button className="button button-primary button-block" type="submit" disabled={loading}>{loading?"Sending link…":"Send reset link"}</button>
+      <p className="form-footer"><Link to="/login">Back to sign in</Link></p>
+    </form> : <div className="success">
+      <div className="success-icon">✓</div><div className="eyebrow">CHECK YOUR EMAIL</div><h2>Reset link sent.</h2>
+      <p>{message}</p><p className="form-footer"><Link to="/login">Back to sign in</Link></p>
+    </div>}
+  </AuthLayout>;
+}
+
+function ResetPassword() {
+  const nav=useNavigate();
+  const [password,setPassword]=useState("");
+  const [confirm,setConfirm]=useState("");
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const [loading,setLoading]=useState(false);
+
+  useEffect(()=>{
+    if(!supabaseConfigured || !supabase) return;
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session)=>{
+      if ((event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") && session) setError("");
+    });
+    return ()=>listener.subscription.unsubscribe();
+  },[]);
+
+  async function submit(e:React.FormEvent) {
+    e.preventDefault(); setError(""); setMessage("");
+    if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
+    if (password !== confirm) { setError("Passwords do not match."); return; }
+    setLoading(true);
+    try {
+      if (!supabaseConfigured || !supabase) throw new Error("Supabase is not configured.");
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      await supabase.auth.signOut();
+      setMessage("Your password has been updated. You can now sign in with your new password.");
+    } catch(err) {
+      setError(err instanceof Error?err.message:"The reset link is invalid or has expired.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return <AuthLayout title="Choose a new password" subtitle="Set a new password for your Creator Circle account.">
+    {!message ? <form className="form" onSubmit={submit}>
+      <Field label="New password" type="password" value={password} onChange={setPassword} placeholder="At least 6 characters" required />
+      <Field label="Confirm new password" type="password" value={confirm} onChange={setConfirm} placeholder="Enter it again" required />
+      {error && <div className="error">{error}</div>}
+      <button className="button button-primary button-block" type="submit" disabled={loading}>{loading?"Updating…":"Update password"}</button>
+      <p className="form-footer"><Link to="/login">Back to sign in</Link></p>
+    </form> : <div className="success">
+      <div className="success-icon">✓</div><div className="eyebrow">PASSWORD UPDATED</div><h2>You’re all set.</h2>
+      <p>{message}</p><button className="button button-primary button-block" type="button" onClick={()=>nav("/login")}>Continue to sign in</button>
+    </div>}
   </AuthLayout>;
 }
 
@@ -533,6 +613,8 @@ export default function App(){
     <Route path="/" element={<Landing/>}/>
     <Route path="/signup" element={<Signup/>}/>
     <Route path="/login" element={<Login/>}/>
+    <Route path="/forgot-password" element={<ForgotPassword/>}/>
+    <Route path="/reset-password" element={<ResetPassword/>}/>
     <Route path="/circle/:slug" element={<PublicCircle/>}/>
     <Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin/outreach" element={<AdminOutreach/>}/>
     <Route path="*" element={<Navigate to="/" replace/>}/>
