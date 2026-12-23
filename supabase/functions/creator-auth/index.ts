@@ -144,14 +144,21 @@ Deno.serve(async (req) => {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (email.length < 5 || !email.includes("@")) return json({ error: "Enter a valid email address." }, 400);
 
-      const { data: accountRows, error: accountLookupError } = await admin
-        .from("creator_auth_identifiers")
-        .select("creator_id")
-        .eq("auth_email", email)
-        .limit(1);
+      // Creator emails live in Supabase Auth (auth.users), not in a public
+      // creator_auth_identifiers table. Search Auth directly with the service-role
+      // client so this check works against the actual source of truth.
+      let accountExists = false;
+      for (let page = 1; page <= 10 && !accountExists; page += 1) {
+        const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (usersError) return json({ error: "Could not verify that email address right now." }, 500);
+        accountExists = Boolean(usersPage.users.some((user) => (user.email ?? "").trim().toLowerCase() === email));
+        if (usersPage.users.length < 1000) break;
+      }
 
-      if (accountLookupError) return json({ error: "Could not verify that email address right now." }, 500);
-      if (!accountRows?.length) return json({ ok: true, account_exists: false });
+      if (!accountExists) return json({ ok: true, account_exists: false });
 
       const redirectTo = String(body.redirect_to ?? "https://circle.unmaskers.live/reset-password");
       const { error: resetError } = await publicClient.auth.resetPasswordForEmail(email, { redirectTo });
