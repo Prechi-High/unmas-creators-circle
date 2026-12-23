@@ -161,8 +161,31 @@ Deno.serve(async (req) => {
       if (!accountExists) return json({ ok: true, account_exists: false });
 
       const redirectTo = String(body.redirect_to ?? "https://circle.unmaskers.live/reset-password");
-      const { error: resetError } = await publicClient.auth.resetPasswordForEmail(email, { redirectTo });
-      if (resetError) return json({ error: resetError.message }, 400);
+      const { data: recovery, error: linkError } = await admin.auth.admin.generateLink({
+        type: "recovery",
+        email,
+        options: { redirectTo },
+      });
+      if (linkError || !recovery?.properties?.action_link) {
+        return json({ error: linkError?.message || "Could not create a password reset link." }, 400);
+      }
+
+      // Supabase generates the recovery token, but email delivery is handled
+      // by Unmask's existing custom SMTP on Vercel. Supabase does not send this email.
+      const emailEndpoint = "https://circle.unmaskers.live/api/password-reset-email";
+      const emailResponse = await fetch(emailEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${serviceKey}`,
+        },
+        body: JSON.stringify({ email, action_link: recovery.properties.action_link }),
+      });
+      if (!emailResponse.ok) {
+        const emailError = await emailResponse.json().catch(() => ({}));
+        return json({ error: emailError?.error || "Email delivery failed." }, 500);
+      }
+
       return json({ ok: true, account_exists: true });
     }
 
