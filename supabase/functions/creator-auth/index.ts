@@ -140,6 +140,25 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    if (action === "forgot-password") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (email.length < 5 || !email.includes("@")) return json({ error: "Enter a valid email address." }, 400);
+
+      const { data: accountRows, error: accountLookupError } = await admin
+        .from("creator_auth_identifiers")
+        .select("creator_id")
+        .eq("auth_email", email)
+        .limit(1);
+
+      if (accountLookupError) return json({ error: "Could not verify that email address right now." }, 500);
+      if (!accountRows?.length) return json({ ok: true, account_exists: false });
+
+      const redirectTo = String(body.redirect_to ?? "https://circle.unmaskers.live/reset-password");
+      const { error: resetError } = await publicClient.auth.resetPasswordForEmail(email, { redirectTo });
+      if (resetError) return json({ error: resetError.message }, 400);
+      return json({ ok: true, account_exists: true });
+    }
+
     if (action === "login") {
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
