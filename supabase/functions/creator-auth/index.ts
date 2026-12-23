@@ -116,6 +116,30 @@ Deno.serve(async (req) => {
       return json({ session: signed.session, creator });
     }
 
+    if (action === "admin-delete-circle") {
+      const adminEmail = String(body.admin_email ?? "").trim().toLowerCase();
+      const adminPassword = String(body.admin_password ?? "");
+      const creatorId = String(body.creator_id ?? "").trim();
+      if (!adminEmail || !adminPassword || !creatorId) return json({ error: "Missing admin credentials or Circle." }, 400);
+
+      const { data: adminCheck, error: adminCheckError } = await admin.rpc("creator_circle_admin_overview", {
+        p_email: adminEmail,
+        p_password: adminPassword,
+      });
+      if (adminCheckError || !adminCheck) return json({ error: "Email or password is incorrect." }, 401);
+
+      const { data: creator, error: creatorError } = await admin.from("creators").select("id").eq("id", creatorId).maybeSingle();
+      if (creatorError) return json({ error: creatorError.message }, 400);
+      if (!creator) return json({ error: "Circle not found." }, 404);
+
+      const { error: deleteError } = await admin.from("creators").delete().eq("id", creatorId);
+      if (deleteError) return json({ error: deleteError.message }, 400);
+
+      const { error: authDeleteError } = await admin.auth.admin.deleteUser(creatorId);
+      if (authDeleteError && !/not found/i.test(authDeleteError.message)) return json({ error: authDeleteError.message }, 400);
+      return json({ ok: true });
+    }
+
     if (action === "login") {
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
