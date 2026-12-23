@@ -238,7 +238,7 @@ function ForgotPassword() {
   async function submit(e:React.FormEvent) {
     e.preventDefault(); setError(""); setMessage(""); setLoading(true);
     try {
-      const result = await creatorApi("forgot-password",{email:email.trim()});
+      const result = await creatorApi("forgot-password",{email:email.trim(),redirect_to:`${PUBLIC_CIRCLE_ORIGIN}/reset-password`});
       if (!result.account_exists) {
         setError("There is no Creator Circle account associated with that email.");
         return;
