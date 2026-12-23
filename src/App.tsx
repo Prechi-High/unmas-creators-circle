@@ -238,8 +238,12 @@ function ForgotPassword() {
   async function submit(e:React.FormEvent) {
     e.preventDefault(); setError(""); setMessage(""); setLoading(true);
     try {
-      await creatorApi("forgot-password",{email:email.trim()});
-      setMessage("If an account exists for that email, we’ve sent a password reset link. Check your inbox and spam folder.");
+      const result = await creatorApi("forgot-password",{email:email.trim()});
+      if (!result.account_exists) {
+        setError("There is no Creator Circle account associated with that email.");
+        return;
+      }
+      setMessage("We’ve sent a password reset link to your email. Check your inbox and spam folder.");
     } catch(err) {
       setError(err instanceof Error?err.message:"Could not send a reset link.");
     } finally {
@@ -541,6 +545,7 @@ type AdminOverview = {
 };
 function Admin() {
  const [email,setEmail]=useState("hello@unmaskers.live");
+ const [menuOpen,setMenuOpen]=useState(false);
  const [password,setPassword]=useState("");
  const [data,setData]=useState<AdminOverview|null>(null);
  const [error,setError]=useState("");
@@ -552,6 +557,20 @@ function Admin() {
   if(error||!data){setError("Email or password is incorrect.");return;}
   setData(data as AdminOverview);
  }
+ async function deleteCircle(creatorId:string, creatorName:string){
+  if(!window.confirm(`Delete ${creatorName}'s Circle? This will permanently remove the Circle and its waiting-list members.`)) return;
+  setLoading(true);setError("");
+  try{
+    await creatorApi("admin-delete-circle",{admin_email:email.trim(),admin_password:password,creator_id:creatorId});
+    const {data:refreshed,error:refreshError}=await supabase!.rpc("creator_circle_admin_overview",{p_email:email.trim(),p_password:password});
+    if(refreshError||!refreshed) throw refreshError||new Error("Could not refresh the admin dashboard.");
+    setData(refreshed as AdminOverview);
+  }catch(err){
+    setError(err instanceof Error?err.message:"Could not delete this Circle.");
+  }finally{
+    setLoading(false);
+  }
+ }
  if(!supabaseConfigured)return <SetupNotice/>;
  if(!data)return <AuthLayout title="Unmask admin" subtitle="Sign in to view Creator Circle activity and performance.">
   <form className="form" onSubmit={login}>
@@ -562,7 +581,20 @@ function Admin() {
   </form>
  </AuthLayout>;
  return <AppShell><main className="dashboard-page">
-  <header className="dash-header container"><Link to="/" className="brand"><img src={logo} alt="Unmask"/><span>Creator Circle Admin</span></Link><button className="ghost-button" onClick={()=>{setData(null);setPassword("");}}>Sign out</button></header>
+  <header className="dash-header container">
+   <Link to="/" className="brand"><img src={logo} alt="Unmask"/><span>Creator Circle Admin</span></Link>
+   <div className="admin-header-actions">
+    <button type="button" className="admin-menu-button" aria-label="Open admin menu" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>
+      <span></span><span></span><span></span>
+    </button>
+    <button className="ghost-button" onClick={()=>{setData(null);setPassword("");setMenuOpen(false);}}>Sign out</button>
+    {menuOpen && <div className="admin-menu">
+      <div className="admin-menu-title">UNMASK ADMIN</div>
+      <Link to="/admin" onClick={()=>setMenuOpen(false)} className="admin-menu-item active">Overview</Link>
+      <Link to="/admin/outreach" onClick={()=>setMenuOpen(false)} className="admin-menu-item">Creator Outreach</Link>
+    </div>}
+   </div>
+  </header>
   <section className="container dash-hero"><div><div className="eyebrow">UNMASK • ADMIN OVERVIEW</div><h1>Creator network</h1><p>Live performance across all creator Circles.</p></div></section>
   <section className="container dash-grid">
    <div className="metric-card dark"><span className="metric-label">FOUNDING CREATORS</span><strong>{formatNumber(data.creator_count)}</strong><p>active Circle accounts</p></div>
@@ -578,8 +610,8 @@ function Admin() {
   </section>
   <section className="container dash-lower">
    <div className="panel"><div className="panel-head"><div><span className="story-label">ALL CREATORS</span><h2>Circle performance</h2></div></div>
-    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Creator</th><th>Audience</th><th>Waiting</th><th>Target</th><th>Progress</th><th>Circle</th></tr></thead><tbody>
-    {data.creators.map(c=><tr key={c.id}><td><strong>{c.creator_name}</strong><small>{c.handle||"—"}</small></td><td>{formatNumber(c.follower_count)}</td><td>{formatNumber(c.member_count)}</td><td>{formatNumber(c.target_count)}</td><td><span className="admin-progress">{c.progress}%</span></td><td><a href={`/circle/${c.circle_slug}`} target="_blank" rel="noreferrer">Open ↗</a></td></tr>)}
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Creator</th><th>Audience</th><th>Waiting</th><th>Target</th><th>Progress</th><th>Circle</th><th>Actions</th></tr></thead><tbody>
+    {data.creators.map(c=><tr key={c.id}><td><strong>{c.creator_name}</strong><small>{c.handle||"—"}</small></td><td>{formatNumber(c.follower_count)}</td><td>{formatNumber(c.member_count)}</td><td>{formatNumber(c.target_count)}</td><td><span className="admin-progress">{c.progress}%</span></td><td><a href={`/circle/${c.circle_slug}`} target="_blank" rel="noreferrer">Open ↗</a></td><td><button type="button" className="admin-delete-button" onClick={()=>deleteCircle(c.id,c.creator_name)} disabled={loading}>Delete</button></td></tr>)}
     </tbody></table></div>
    </div>
    <div className="panel"><div className="panel-head"><div><span className="story-label">RECENT ACTIVITY</span><h2>Latest joins</h2></div></div>
