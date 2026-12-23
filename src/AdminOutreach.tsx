@@ -45,7 +45,7 @@ const css = String.raw`
 .ao{min-height:100vh;background:#f7f4f3;color:#201c1d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .ao *{box-sizing:border-box}.ao button,.ao input,.ao textarea,.ao select{font:inherit}.ao button:focus-visible,.ao input:focus-visible,.ao textarea:focus-visible,.ao select:focus-visible{outline:3px solid #d7a9b1;outline-offset:2px}
 .ao-head{background:#fff;border-bottom:1px solid #e7e0df;position:sticky;top:0;z-index:10}.ao-head-in{max-width:1180px;margin:auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px}
-.ao-brand{font-weight:800;letter-spacing:-.02em}.ao-brand span{color:#750018}.ao-head small{color:#777;font-weight:600}.ao-wrap{max-width:1180px;margin:auto;padding:28px 24px 60px}
+.ao-brand{font-weight:800;letter-spacing:-.02em}.ao-brand span{color:#750018}.ao-head small{color:#777;font-weight:600}.ao-admin-nav{position:relative}.ao-hamburger{width:42px;height:42px;border:1px solid #ddd4d2;background:#fff;border-radius:11px;display:grid;place-items:center;gap:4px;padding:9px;cursor:pointer}.ao-hamburger span{display:block;width:19px;height:2px;border-radius:999px;background:#292526}.ao-admin-menu{position:absolute;right:0;top:50px;z-index:40;width:220px;background:#fff;border:1px solid #e7e0df;border-radius:14px;padding:7px;box-shadow:0 18px 50px #2b10101f}.ao-admin-menu-title{padding:8px 10px 6px;font-size:10px;font-weight:900;letter-spacing:.12em;color:#8b8181}.ao-admin-menu-item{display:block;padding:10px;border-radius:9px;text-decoration:none;color:#292526;font-size:13px;font-weight:700}.ao-admin-menu-item.active,.ao-admin-menu-item:hover{background:#f3e9eb;color:#750018}.ao-wrap{max-width:1180px;margin:auto;padding:28px 24px 60px}
 .ao-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}.ao-tab{border:1px solid #ddd4d2;background:#fff;padding:10px 15px;border-radius:999px;cursor:pointer}.ao-tab.active{background:#750018;color:#fff;border-color:#750018}
 .ao-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.ao-card{background:#fff;border:1px solid #e7e0df;border-radius:16px;padding:18px;box-shadow:0 3px 15px #2b10100a}.ao-card h3{margin:4px 0 8px;font-size:17px}.ao-kicker{font-size:11px;font-weight:800;letter-spacing:.1em;color:#7a7070}.ao-value{font-size:30px;font-weight:850;letter-spacing:-.04em}.ao-muted{color:#625b5b;font-size:13px}
 .ao-section{margin-top:18px}.ao-row{display:flex;justify-content:space-between;align-items:center;gap:15px}.ao-actions{display:flex;gap:8px;flex-wrap:wrap}.ao-btn{border:1px solid #d8cfcd;background:#fff;border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:700}.ao-btn.primary{background:#750018;color:#fff;border-color:#750018}.ao-btn.danger{color:#a00022}.ao-btn:disabled{opacity:.5;cursor:not-allowed}
@@ -176,6 +176,7 @@ export default function AdminOutreach(){
   const [replySearch,setReplySearch]=useState("");
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
   const [showMoreNav,setShowMoreNav]=useState(false);
+  const [adminMenuOpen,setAdminMenuOpen]=useState(false);
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
@@ -256,7 +257,7 @@ export default function AdminOutreach(){
   }
 
   return <div className="ao"><style>{css}</style>
-    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><button className="ao-btn" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
+    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
       <nav className="ao-tabs" aria-label="Outreach navigation">
