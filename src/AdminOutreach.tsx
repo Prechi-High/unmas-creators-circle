@@ -141,6 +141,17 @@ const css = String.raw`
  .msg-bubble{max-width:88%}
 }
 
+@media(max-width:767px){
+ .ao-wrap-messages{height:calc(100vh - 78px);padding:0 12px 12px;overflow:hidden}
+ .msg-app{display:block!important;position:relative;height:100%;min-height:0}
+ .msg-list,.msg-view{width:100%;height:100%;min-height:0}
+ .msg-app.thread-open .msg-list{display:none!important}
+ .msg-app.thread-open .msg-view{display:flex!important}
+ .msg-app:not(.thread-open) .msg-list{display:flex!important}
+ .msg-app:not(.thread-open) .msg-view{display:none!important}
+ .msg-back{display:inline-block!important}
+}
+
 `;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
