@@ -536,7 +536,7 @@ function MessageCenter(props:{
  }
  function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
  function formatMessageTimestamp(v:string){const d=new Date(v);return d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})+", "+d.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
- function statusLabel(m:Message){const s=String((m as any).status||"").toLowerCase();if(s==="failed")return "Failed";if(s==="pending")return "Pending";if(s==="sent")return "Sent";return m.direction==="outbound"?"Sent":""}
+ function statusLabel(m:Message){const raw=String((m as Message & {status?:unknown}).status||"").toLowerCase();if(raw==="failed")return "Failed";if(raw==="pending")return "Pending";if(raw==="sent")return "Sent";return ""}
  function quoteParts(text:string){
    const lines=String(text||"").split(/\r?\n/);
    const quoted:number[]=[];const visible:string[]=[];let inQuote=false;
