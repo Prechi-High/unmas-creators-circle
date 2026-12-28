@@ -578,7 +578,7 @@ function MessageCenter(props:{
      <div className="msg-list-head">
        <input className="msg-search" value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search conversations" />
        <div className="msg-filters">{(["all","unread","sent"] as const).map(f=><button className={"msg-filter "+(messageView===f?"active":"")} key={f} onClick={()=>setMessageView(f)}>{f==="all"?"All":f==="unread"?"Unread":"Sent"}</button>)}</div>
-       <label className="msg-test"><span>Show test messages</span><input type="checkbox" checked={showTests} onChange={e=>setShowTests(e.target.checked)}/></label>
+       <label className="msg-test" aria-label="Show test messages"><input type="checkbox" checked={showTests} onChange={e=>setShowTests(e.target.checked)}/><span>Show test messages</span></label>
      </div>
      <div className="msg-list-scroll">
        {conversations.map(c=><button className={"msg-conv "+(selectedConversation===c.key?"selected":"")} key={c.key} onClick={()=>select(c)} aria-current={selectedConversation===c.key?"true":undefined}>
