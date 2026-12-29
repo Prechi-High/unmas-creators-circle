@@ -25,6 +25,21 @@ function messageConversationKey(m:Message):string {
   return `${email}|subject:${subject||m.contact_id||"unknown"}`;
 }
 const READ_MESSAGES_STORAGE_KEY="unmask_creator_outreach_read_at_v1";
+function isTestMessage(m:Message):boolean{
+  return /smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" "));
+}
+function creatorInitials(name:string):string{
+  return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U";
+}
+function formatMessageTimestamp(v:string):string{
+  const d=new Date(v); const diff=Date.now()-d.getTime();
+  if(diff>=0&&diff<24*60*60*1000)return d.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false});
+  return d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})+", "+d.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false});
+}
+function messagePreview(m:Message):string{
+  const body=String(m.body_text||m.subject||"No message");
+  return m.direction==="outbound"&&!/^You:\s*/i.test(body)?"You: "+body:body;
+}
 
 const css = String.raw`
 .ao-tabs{align-items:center;gap:10px}.ao-nav-group{display:flex;align-items:center;gap:8px}.ao-nav-label{display:none;font-size:9px;font-weight:900;letter-spacing:.12em;color:#948989;margin-right:1px}.ao-more-tab{display:none}
@@ -414,7 +429,7 @@ export default function AdminOutreach(){
           <div className="ao-card">
             <div className="ao-row"><div><h2>Recent activity</h2></div><button className="ao-btn" onClick={()=>setTab("messages")}>Open inbox</button></div>
             <div className="activity-list">
-              {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,5).map(m=>{
+              {messages.filter(m=>!isTestMessage(m))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,5).map(m=>{
                 const person=m.contact?.full_name||m.from_email||m.to_email||"Creator";
                 const email=m.direction==="inbound"?(m.from_email||m.contact?.email||""):(m.to_email||m.contact?.email||"");
                 const latestKey=String(m.contact_id||email).toLowerCase();
@@ -425,7 +440,7 @@ export default function AdminOutreach(){
                   <span className="activity-meta"><time>{relative}</time>{unread.has(latestKey)&&<span className="activity-unread" aria-label="Unread"></span>}{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
                 </button>;
               })}
-              {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).length===0&&<div className="ao-empty">No message activity yet.</div>}
+              {messages.filter(m=>!isTestMessage(m))).length===0&&<div className="ao-empty">No message activity yet.</div>}
             </div>
           </div>
           <div className="ao-card" id="booked-calls">
@@ -642,12 +657,12 @@ function MessageCenter(props:{
  messageEndRef:React.RefObject<HTMLDivElement|null>;
 }){
  const {messages,messageSearch,setMessageSearch,messageView,setMessageView,selectedConversation,setSelectedConversation,showTests,setShowTests,unread,setUnread,expandedQuotes,setExpandedQuotes,busy,act,setMessages,messageEndRef}=props;
- const isTest=(m:Message)=>/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" "));
+ 
  const emailFor=(m:Message)=>messageContactEmail(m);
  const conversations=useMemo(()=>{
    const map=new Map<string,{key:string;email:string;name:string;messages:Message[];latest:Message}>();
    for(const m of messages){
-     if(!showTests&&isTest(m))continue;
+     if(!showTests&&isTestMessage(m))continue;
      const key=messageConversationKey(m);
      if(!key)continue;
      const existing=map.get(key);
@@ -660,7 +675,7 @@ function MessageCenter(props:{
  },[messages,showTests,messageSearch,messageView,unread]);
  const allConversations=useMemo(()=>{
    const map=new Map<string,{key:string;email:string;name:string;messages:Message[];latest:Message}>();
-   for(const m of messages){if(!showTests&&isTest(m))continue;const key=messageConversationKey(m);if(!key)continue;const existing=map.get(key);if(existing)existing.messages.push(m);else map.set(key,{key,email:emailFor(m),name:m.contact?.full_name||emailFor(m),messages:[m],latest:m});}
+   for(const m of messages){if(!showTests&&isTestMessage(m))continue;const key=messageConversationKey(m);if(!key)continue;const existing=map.get(key);if(existing)existing.messages.push(m);else map.set(key,{key,email:emailFor(m),name:m.contact?.full_name||emailFor(m),messages:[m],latest:m});}
    return [...map.values()].map(c=>({...c,messages:c.messages.sort((a,b)=>new Date(a.received_at).getTime()-new Date(b.received_at).getTime()),latest:c.messages[c.messages.length-1]})).sort((a,b)=>new Date(b.latest.received_at).getTime()-new Date(a.latest.received_at).getTime());
  },[messages,showTests]);
  const selected=allConversations.find(c=>c.key===selectedConversation)||null;
@@ -685,8 +700,8 @@ function MessageCenter(props:{
    setDraftSubject(last.subject?.startsWith("Re:")?last.subject:"Re: "+(last.subject||"Unmask Creator Outreach"));
    setDraftBody("");
  }
- function initials(name:string){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U"}
- function formatMessageTimestamp(v:string){const d=new Date(v);return d.toLocaleDateString("en-NG",{day:"2-digit",month:"short"})+", "+d.toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",hour12:false})}
+ function initials(name:string){return creatorInitials(name)}
+ function formatMessageTimestampLocal(v:string){return formatMessageTimestamp(v)}
  function statusLabel(m:Message){const raw=String((m as Message & {status?:unknown}).status||"").toLowerCase();if(raw==="failed")return "Failed";if(raw==="pending")return "Pending";if(raw==="sent")return "Sent";return ""}
  function quoteParts(text:string){
    const lines=String(text||"").split(/\r?\n/);
@@ -727,9 +742,9 @@ function MessageCenter(props:{
  return <section className={"msg-app "+(selected?"thread-open":"")}>
    <aside className="msg-list">
      <div className="msg-list-head">
-       <input className="msg-search" value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search conversations" />
-       <div className="msg-filters">{(["all","unread","sent"] as const).map(f=><button className={"msg-filter "+(messageView===f?"active":"")} key={f} onClick={()=>setMessageView(f)}>{f==="all"?"All":f==="unread"?"Unread":"Sent"}</button>)}</div>
-       <label className="msg-test" aria-label="Show test messages"><input type="checkbox" checked={showTests} onChange={e=>setShowTests(e.target.checked)}/><span>Show test messages</span></label>
+       <label className="msg-search-field"><span className="sr-only">Search conversations</span><input className="msg-search" aria-label="Search conversations" value={messageSearch} onChange={e=>setMessageSearch(e.target.value)} placeholder="Search conversations" /></label>
+       <div className="msg-filters" role="group" aria-label="Conversation filters">{(["all","unread","sent"] as const).map(f=><button type="button" className={"msg-filter "+(messageView===f?"active":"")} aria-pressed={messageView===f} key={f} onClick={()=>setMessageView(f)}>{f==="all"?"All":f==="unread"?"Unread":"Sent"}</button>)}</div>
+       <button type="button" className="msg-test-switch" role="switch" aria-checked={showTests} onClick={()=>setShowTests(v=>!v)}><span>Show test messages</span><span className="msg-switch-track" aria-hidden="true"><span className="msg-switch-thumb"/></span></button>
      </div>
      <div className="msg-list-scroll">
        {conversations.map(c=><button className={"msg-conv "+(selectedConversation===c.key?"selected":"")} key={c.key} onClick={()=>select(c)} aria-current={selectedConversation===c.key?"true":undefined}>
