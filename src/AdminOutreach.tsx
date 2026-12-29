@@ -429,10 +429,6 @@ export default function AdminOutreach(){
           </div>
         </div>
 
-        <div className="ao-section overview-system">
-          <div className="system-status"><span className="status-dot">●</span><div><strong>Telegram</strong><small>{accounts.filter(a=>a.enabled).length} allowed account{accounts.filter(a=>a.enabled).length===1?"":"s"} · {bot?"Connected as @"+(bot.username||bot.first_name):"Not connected"}</small></div><button className="ao-btn" onClick={()=>{setTab("telegram");setShowMoreNav(false);clear()}}>Manage</button></div>
-          <div className="system-status"><span className={settings.telegram_auto_approve?"status-dot warning":"status-dot neutral"}>●</span><div><strong>Reply approval</strong><small><span className={"approval-mode "+(settings.telegram_auto_approve?"approval-auto":"approval-manual")}>{settings.telegram_auto_approve?"AUTOMATIC":"MANUAL"}</span> {settings.telegram_auto_approve?"AI replies can send automatically":"Every AI reply waits for approval"}</small></div><button className="ao-btn" onClick={()=>setTab("automation")}>Configure</button></div>
-        </div>
       </section>}
 
       {tab==="messages"&&<MessageCenter
