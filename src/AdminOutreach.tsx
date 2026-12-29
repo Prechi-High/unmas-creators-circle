@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const OUTREACH_URL = "https://kacfixyhebhqwaupppjd.supabase.co/functions/v1/creator-outreach";
-type Tab = "overview" | "messages" | "replies" | "creators" | "followups" | "analytics" | "templates" | "telegram" | "automation" | "settings";
+type Tab = "overview" | "messages" | "replies" | "research" | "creators" | "followups" | "analytics" | "templates" | "telegram" | "automation" | "settings";
 type Account = { id:string; telegram_user_id:string; display_name:string|null; enabled:boolean; created_at:string };
 type Template = { id:string; name:string; tags:string[]; subject:string|null; body_text:string; is_active:boolean };
 type Pending = { id:string; suggested_subject:string|null; suggested_body:string; ai_reason:string|null; status:string; created_at:string; message?:{from_email:string;subject:string;body_text:string;received_at:string}; contact?:{email:string;full_name:string} };
@@ -9,6 +9,7 @@ type Analytics = { inbound:number; outbound:number; replied_contacts:number; cam
 type Booking = { id:string; creator_name:string; creator_email:string; starts_at:string; duration_minutes:number; status:string; notes:string|null };
 type Creator = { id:string; email:string; full_name:string|null; source:string|null; tags:string[]; status:string; notes:string|null; phone?:string|null; platform?:string|null; social_handle?:string|null; last_contacted_at?:string|null; next_followup_at?:string|null };
 type Followup = { id:string; contact_id:string; due_at:string; status:string; subject:string|null; body_text:string|null; notes:string|null; contact?:Creator };
+type ResearchLead = { id:string; name:string|null; handle:string|null; platform:string|null; email:string|null; location:string|null; category:string|null; followers:number|null; bio:string|null; qualification_status:string; outreach_contact_id:string|null; researched_at:string; profile_url:string|null };
 type Message = { id:string; contact_id:string|null; direction:string; subject:string|null; body_text:string|null; from_email:string|null; to_email:string|null; received_at:string; ai_label:string|null; ai_summary:string|null; ai_confidence:number|null; thread_key?:string|null; in_reply_to?:string|null; provider_message_id?:string|null; contact?:{email:string;full_name:string|null;status:string}|null };
 
 function messageContactEmail(m:Message):string {
@@ -236,6 +237,9 @@ export default function AdminOutreach(){
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [bookings,setBookings]=useState<Booking[]>([]);
   const [creators,setCreators]=useState<Creator[]>([]);
+  const [researchLeads,setResearchLeads]=useState<ResearchLead[]>([]);
+  const [researchForm,setResearchForm]=useState({category:"beauty",location:"Nigeria",min_followers:5000,target:10});
+  const [researchSummary,setResearchSummary]=useState<any>(null);
   const [followups,setFollowups]=useState<Followup[]>([]);
   const [campaigns,setCampaigns]=useState<any[]>([]);
   const [creatorSearch,setCreatorSearch]=useState("");
@@ -323,7 +327,7 @@ export default function AdminOutreach(){
         api("outreach_analytics",auth),api("list_pending_replies",auth),api("list_reply_templates",auth),
         api("telegram_accounts_list",auth),api("list_call_bookings",auth),api("get_outreach_settings",auth),api("telegram_bot_info",auth),api("list_messages",auth,{direction:"all",limit:300}),api("list_contacts",auth),api("list_followups",auth),api("campaign_analytics",auth)
       ]);
-      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);setCreators(results[8].contacts||[]);setFollowups(results[9].followups||[]);setCampaigns(results[10].campaigns||[]);
+      setAnalytics(results[0]);setPending(results[1].replies||[]);setTemplates(results[2].templates||[]);setAccounts(results[3].accounts||[]);setBookings(results[4].bookings||[]);setSettings(results[5].settings||{});setBot(results[6].bot||null);setMessages(results[7].messages||[]);setCreators(results[8].contacts||[]);setFollowups(results[9].followups||[]);setCampaigns(results[10].campaigns||[]); const research=await api("list_research_leads",auth); setResearchLeads(research.leads||[]);
       const latestInboundByKey=new Map<string,Message>();
       for(const m of (results[7].messages||[]) as Message[]){
         if(m.direction!=="inbound")continue;
@@ -340,6 +344,14 @@ export default function AdminOutreach(){
   async function act(action:string,extra:Record<string,unknown>={},message?:string){
     setBusy(true);clear();
     try{const d=await api(action,auth,extra);if(message)ok(message);return d}catch(e){fail(e);throw e}finally{setBusy(false)}
+  }
+  async function runResearch(){
+    const d=await act("research_creators",researchForm,"Research completed.");
+    setResearchSummary(d); setResearchLeads(prev=>[...(d.leads||[]),...prev]);
+  }
+  async function importResearchLead(lead:ResearchLead){
+    const d=await act("import_research_lead",{id:lead.id},"Lead imported into Outreach.");
+    if(d.contact){setCreators(prev=>[d.contact,...prev.filter(x=>x.id!==d.contact.id)]);setResearchLeads(prev=>prev.map(x=>x.id===lead.id?{...x,outreach_contact_id:d.contact.id}:x));}
   }
   async function addAccount(){
     if(!newAccount.telegram_user_id.trim())return fail(new Error("Enter a Telegram user ID."));
@@ -399,7 +411,7 @@ export default function AdminOutreach(){
       <nav className="ao-tabs" aria-label="Outreach navigation">
         <div className="ao-nav-group ao-nav-work">
           <span className="ao-nav-label">WORK</span>
-          {(["overview","messages","replies","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+          {(["overview","messages","replies","research","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
         </div>
         <button className={"ao-tab ao-more-tab "+(showMoreNav?"active":"")} onClick={()=>setShowMoreNav(v=>!v)} aria-expanded={showMoreNav}>More <span aria-hidden="true">⌄</span></button>
         <div className={"ao-nav-group ao-nav-config "+(showMoreNav?"open":"")}>
@@ -496,6 +508,27 @@ export default function AdminOutreach(){
         </div>
       </section>}
 
+      {tab==="research"&&<section className="ao-section">
+        <div className="ao-card"><div className="ao-kicker">MONID RESEARCH</div><h2>Find new outreach leads</h2>
+          <p className="ao-muted">Search public creator profiles, enrich public contact details, remove duplicates, and send qualified leads into your Outreach contacts.</p>
+          <div className="ao-two">
+            <div className="ao-field"><label>Category</label><input value={researchForm.category} onChange={e=>setResearchForm({...researchForm,category:e.target.value})} placeholder="beauty, skincare, makeup, hair" /></div>
+            <div className="ao-field"><label>Location</label><input value={researchForm.location} onChange={e=>setResearchForm({...researchForm,location:e.target.value})} /></div>
+            <div className="ao-field"><label>Minimum followers</label><input type="number" min="0" value={researchForm.min_followers} onChange={e=>setResearchForm({...researchForm,min_followers:Number(e.target.value||0)})} /></div>
+            <div className="ao-field"><label>Target leads</label><input type="number" min="1" max="25" value={researchForm.target} onChange={e=>setResearchForm({...researchForm,target:Math.min(25,Math.max(1,Number(e.target.value||1)))})} /></div>
+          </div>
+          <div className="ao-actions" style={{marginTop:14}}><button className="ao-btn primary" onClick={runResearch} disabled={busy}>{busy?"Researching…":"Start research"}</button></div>
+        </div>
+        {researchSummary&&<div className="ao-grid overview-metrics ao-section">{[["Requested",researchSummary.requested],["Qualified",researchSummary.qualified],["Duplicates",researchSummary.duplicates],["Missing contact",researchSummary.missing_contact]].map(([a,b])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div></div>)}</div>}
+        <div className="ao-card ao-section"><div className="ao-row"><div><div className="ao-kicker">RESEARCHED LEADS</div><h2>{researchLeads.length} leads</h2></div></div>
+          {researchLeads.length===0?<div className="ao-empty">No research leads yet. Start a search above.</div>:researchLeads.map(l=><div className="ao-item" key={l.id}>
+            <div className="ao-row"><div><strong>{l.name||l.handle||"Unknown creator"}</strong><div className="ao-muted">{l.handle?"@"+String(l.handle).replace(/^@/,""):""} {l.email?" · "+l.email:""}</div></div><span className="ao-badge">{l.qualification_status}</span></div>
+            <div className="ao-muted" style={{marginTop:7}}>{l.location||"Location unknown"} · {l.category||"Beauty"} · {Number(l.followers||0).toLocaleString()} followers</div>
+            {l.bio&&<p style={{marginBottom:8}}>{l.bio}</p>}
+            <div className="ao-actions">{l.profile_url&&<a className="ao-btn" href={l.profile_url} target="_blank" rel="noreferrer">Profile</a>}{l.outreach_contact_id?<span className="ao-badge">In Outreach</span>:<button className="ao-btn primary" onClick={()=>importResearchLead(l)} disabled={busy||l.qualification_status!=="qualified"}>Import to Outreach</button>}</div>
+          </div>)}
+        </div>
+      </section>}
       {tab==="creators"&&<section className="ao-two">
         <div className="ao-card"><div className="ao-kicker">CONTACT DIRECTORY</div><h2>{creators.length} contacts</h2><input className="msg-search" value={creatorSearch} onChange={e=>setCreatorSearch(e.target.value)} placeholder="Search creators, brands, vendors or tags" />
           <div className="ao-field" style={{marginTop:10}}><label>Filter by tag</label><select value={creatorTagFilter} onChange={e=>setCreatorTagFilter(e.target.value)}><option value="all">All contacts</option>{["creator","brand","vendor",...Array.from(new Set(creators.flatMap(c=>c.tags||[]).map(t=>String(t).toLowerCase())))].filter((t,i,a)=>a.indexOf(t)===i).map(t=><option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)}</option>)}</select></div>
@@ -600,6 +633,7 @@ export default function AdminOutreach(){
         ["overview","Overview","M0 3h8v8H0zM10 3h4v8h-4zM0 13h4v8H0zM6 13h8v8H6z"],
         ["messages","Messages","M3 4h18v13H7l-4 4V4z"],
         ["replies","Replies","M20 6 9 17l-5-5"],
+        ["research","Research","M4 4h16v12H4zM8 20h8M9 8h6M9 12h3"],
         ["telegram","Telegram","M21 3 10 14M21 3l-4 18-4-7-7-4z"],
         ["more","More","M5 12h.01M12 12h.01M19 12h.01"]
       ].map(([section,label,path])=>{
