@@ -358,7 +358,7 @@ export default function AdminOutreach(){
     const a=await api("outreach_analytics",auth);setAnalytics(a);
   }
 
-  const moreActive=tab==="templates"||tab==="telegram"||tab==="automation"||tab==="settings";
+  const moreActive=tab==="templates"||tab==="automation"||tab==="settings";
 
   if(!signedIn){
     return <div className="ao"><style>{css}</style><div className="ao-login"><div className="ao-card">
