@@ -151,6 +151,19 @@ const css = String.raw`
  .msg-app:not(.thread-open) .msg-view{display:none!important}
  .msg-back{display:inline-block!important}
 }
+@media(max-width:767px){
+ .ao-head-in{padding:calc(12px + env(safe-area-inset-top)) 16px 12px;gap:12px}
+ .ao-brand-block{min-width:0;flex:1}
+ .ao-brand{font-size:16px;font-weight:600;line-height:20px;letter-spacing:-.01em}
+ .ao-brand span{color:#750018}
+ .ao-head small{display:block;max-width:220px;font-size:13px;line-height:18px;font-weight:500;color:#625b5b}
+ .ao-head .ao-actions{flex:0 0 auto;gap:0}
+ .ao-check-replies{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:12px}
+ .ao-check-replies svg{width:20px;height:20px;display:block}
+ .ao-check-replies span{display:none}
+ .ao-admin-nav,.ao-signout{display:none}
+ .ao-head{box-shadow:none}
+}
 
 `;
 
@@ -201,6 +214,49 @@ export default function AdminOutreach(){
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
   const [showMoreNav,setShowMoreNav]=useState(false);
   const [adminMenuOpen,setAdminMenuOpen]=useState(false);
+  const moreButtonRef=useRef<HTMLButtonElement|null>(null);
+  const moreSheetRef=useRef<HTMLDivElement|null>(null);
+  const moreFirstRowRef=useRef<HTMLButtonElement|null>(null);
+  const moreWasOpenRef=useRef(false);
+
+  useEffect(()=>{
+    if(showMoreNav){
+      moreWasOpenRef.current=true;
+      const id=window.requestAnimationFrame(()=>moreFirstRowRef.current?.focus());
+      return ()=>window.cancelAnimationFrame(id);
+    }
+    if(moreWasOpenRef.current){
+      moreWasOpenRef.current=false;
+      moreButtonRef.current?.focus();
+    }
+  },[showMoreNav]);
+
+  useEffect(()=>{
+    if(!showMoreNav)return;
+    function onKeyDown(e:KeyboardEvent){
+      if(e.key==="Escape"){
+        e.preventDefault();
+        setShowMoreNav(false);
+        return;
+      }
+      if(e.key!=="Tab")return;
+      const root=moreSheetRef.current;
+      if(!root)return;
+      const focusable=Array.from(root.querySelectorAll<HTMLElement>("button,a,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])")).filter(el=>!el.hasAttribute("disabled"));
+      if(focusable.length===0)return;
+      const first=focusable[0];
+      const last=focusable[focusable.length-1];
+      if(e.shiftKey&&document.activeElement===first){
+        e.preventDefault();
+        last.focus();
+      }else if(!e.shiftKey&&document.activeElement===last){
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown",onKeyDown);
+    return ()=>document.removeEventListener("keydown",onKeyDown);
+  },[showMoreNav]);
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
@@ -281,7 +337,7 @@ export default function AdminOutreach(){
   }
 
   return <div className="ao"><style>{css}</style>
-    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
+    <header className="ao-head"><div className="ao-head-in"><div className="ao-brand-block"><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn ao-check-replies" onClick={poll} disabled={busy} aria-label="Check replies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.35 5.65M20 4v7h-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{busy?"Working…":"Check replies"}</span></button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
       <nav className="ao-tabs" aria-label="Outreach navigation">
