@@ -175,6 +175,25 @@ const css = String.raw`
  .ao-wrap-messages{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
 @media(min-width:768px){.ao-mobile-bottom-nav{display:none}}
+@media(max-width:767px){
+ .ao-more-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;background:rgba(0,0,0,.4)}
+ .ao-more-sheet{width:100%;max-height:80vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ .ao-more-handle{width:40px;height:4px;margin:0 auto 12px;border-radius:999px;background:#c8c2c2}
+ .ao-more-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+ .ao-more-head h2{margin:0;font-size:18px;line-height:24px;font-weight:600;color:#201c1d}
+ .ao-more-close{width:44px;height:44px;min-width:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;color:#625b5b;cursor:pointer}
+ .ao-more-close svg{width:20px;height:20px}
+ .ao-more-close:focus-visible,.ao-more-row:focus-visible{outline:2px solid #750018;outline-offset:2px}
+ .ao-more-rows{display:grid;gap:2px}
+ .ao-more-row{width:100%;height:56px;min-height:56px;border:0;background:#fff;border-radius:12px;padding:0 8px;display:grid;grid-template-columns:32px minmax(0,1fr) 24px;align-items:center;gap:8px;text-align:left;color:#201c1d;font-size:15px;cursor:pointer}
+ .ao-more-row:hover,.ao-more-row.active{background:#f3e6e8;color:#750018}
+ .ao-more-row-icon{width:32px;height:32px;display:grid;place-items:center}
+ .ao-more-row-icon svg{width:20px;height:20px}
+ .ao-more-chevron{justify-self:end;font-size:24px;line-height:1;color:#948b8b}
+ .ao-more-row.danger{color:#a00022}
+ .ao-more-row.danger:hover{background:#fff4f4}
+}
+@media(min-width:768px){.ao-more-overlay{display:none}}
 
 `;
 
@@ -233,10 +252,13 @@ export default function AdminOutreach(){
   useEffect(()=>{
     if(showMoreNav){
       moreWasOpenRef.current=true;
-      const id=window.requestAnimationFrame(()=>moreFirstRowRef.current?.focus());
-      return ()=>window.cancelAnimationFrame(id);
+      if(window.matchMedia("(max-width: 767px)").matches){
+        const id=window.requestAnimationFrame(()=>moreFirstRowRef.current?.focus());
+        return ()=>window.cancelAnimationFrame(id);
+      }
+      return;
     }
-    if(moreWasOpenRef.current){
+    if(moreWasOpenRef.current&&window.matchMedia("(max-width: 767px)").matches){
       moreWasOpenRef.current=false;
       moreButtonRef.current?.focus();
     }
@@ -574,6 +596,22 @@ export default function AdminOutreach(){
         </button>;
       })}
     </nav>
+    {showMoreNav&&<div className="ao-more-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setShowMoreNav(false)}}>
+      <div className="ao-more-sheet" ref={moreSheetRef} role="dialog" aria-modal="true" aria-labelledby="ao-more-title" onMouseDown={e=>e.stopPropagation()}>
+        <div className="ao-more-handle" aria-hidden="true"></div>
+        <div className="ao-more-head"><h2 id="ao-more-title">More</h2><button type="button" className="ao-more-close" aria-label="Close menu" onClick={()=>setShowMoreNav(false)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button></div>
+        <div className="ao-more-rows">
+          {(["templates","telegram","automation","settings"] as Tab[]).map((section,index)=>{
+            const labels:{[key:string]:string}={templates:"Templates",telegram:"Telegram",automation:"Automation",settings:"Settings"};
+            const icons:{[key:string]:string}={templates:"M4 5h16v14H4zM8 9h8M8 13h5",telegram:"M21 3 10 14M21 3l-4 18-4-7-7-4z",automation:"M12 8v4l3 2M12 3a9 9 0 1 0 9 9",settings:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12H2M22 12h-2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 4V2M12 22v-2"};
+            return <button key={section} ref={index===0?moreFirstRowRef:undefined} className={"ao-more-row "+(tab===section?"active":"")} type="button" onClick={()=>{setTab(section);setShowMoreNav(false);clear()}} aria-current={tab===section?"page":undefined}>
+              <span className="ao-more-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[section]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>{labels[section]}</span><span className="ao-more-chevron" aria-hidden="true">›</span>
+            </button>;
+          })}
+          <button className="ao-more-row danger" type="button" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}));setShowMoreNav(false)}}><span className="ao-more-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M13 8l4 4-4 4M17 12H9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Sign out</span><span className="ao-more-chevron" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </div>}
   </div>;
 function ReplyQueueItem({p,busy,setTab,act,setPending,setMessages}:{p:Pending;busy:boolean;setTab:(t:Tab)=>void;act:(action:string,extra?:Record<string,unknown>,message?:string)=>Promise<any>;setPending:React.Dispatch<React.SetStateAction<Pending[]>>;setMessages:React.Dispatch<React.SetStateAction<Message[]>>}){
   const [editing,setEditing]=useState(false);
