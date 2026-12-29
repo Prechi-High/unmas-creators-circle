@@ -633,6 +633,7 @@ export default function AdminOutreach(){
         ["overview","Overview","M0 3h8v8H0zM10 3h4v8h-4zM0 13h4v8H0zM6 13h8v8H6z"],
         ["messages","Messages","M3 4h18v13H7l-4 4V4z"],
         ["replies","Replies","M20 6 9 17l-5-5"],
+        ["research","Research","M4 4h16v12H4zM8 20h8M9 8h6M9 12h3"],
         ["telegram","Telegram","M21 3 10 14M21 3l-4 18-4-7-7-4z"],
         ["more","More","M5 12h.01M12 12h.01M19 12h.01"]
       ].map(([section,label,path])=>{
