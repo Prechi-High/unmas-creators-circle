@@ -331,18 +331,17 @@ export default function AdminOutreach(){
 
       {tab==="overview"&&<section className="overview-page">
         <div className="ao-section overview-attention">
-          <div className="ao-row overview-section-head"><div><h2>Needs your attention</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
+          <div className="ao-row overview-section-head"><div><h2>Needs attention</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
           <div className="attention-grid">
-            <button className="attention-item" onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>{(analytics?.pending_approvals??pending.length)===0?"All caught up":"replies awaiting approval"}</small></span><b>Review →</b></button>
-            <button className="attention-item" onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>{unread.size===0?"All caught up":"unread conversations"}</small></span><b>Open →</b></button>
-            <button className="attention-item" onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?"No calls scheduled":"upcoming booked calls"}</small></span><b>View →</b></button>
+            <button className="attention-item" aria-label={(()=>{const n=analytics?.pending_approvals??pending.length;return n===0?"0 replies awaiting approval":n+" "+(n===1?"reply":"replies")+" awaiting approval"})()} onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>{(analytics?.pending_approvals??pending.length)===0?"All clear":String(analytics?.pending_approvals??pending.length)+" "+((analytics?.pending_approvals??pending.length)===1?"reply":"replies")+" awaiting approval"}</small></span><b aria-hidden="true">→</b></button>
+            <button className="attention-item" aria-label={unread.size===0?"0 unread conversations":unread.size+" "+(unread.size===1?"unread conversation":"unread conversations")} onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>{unread.size===0?"No unread":String(unread.size)+" "+(unread.size===1?"unread conversation":"unread conversations")}</small></span><b aria-hidden="true">→</b></button>
+            <button className="attention-item" aria-label={String(bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length)+" upcoming calls"} onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?"No upcoming calls":"upcoming calls"}</small></span><b aria-hidden="true">→</b></button>
           </div>
         </div>
-
         <div className="ao-section">
           <div className="overview-section-head"><div><h2>Outreach performance</h2></div></div>
           <div className="ao-grid overview-metrics">
-            {[["Inbound messages",analytics?.inbound??0,"Creator messages received"],["Outbound messages",analytics?.outbound??0,"Messages sent"],["Creators who replied",analytics?.replied_contacts??0,"Unique creators"],["Booked calls",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
+            {[["Inbound",analytics?.inbound??0,"Creator messages received"],["Outbound",analytics?.outbound??0,"Messages sent"],["Replied",analytics?.replied_contacts??0,"Unique creators"],["Booked",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
           </div>
         </div>
 
@@ -366,7 +365,7 @@ export default function AdminOutreach(){
           </div>
           <div className="ao-card" id="booked-calls">
             <div className="ao-row"><div><h2>Upcoming calls</h2></div></div>
-            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.<br/><span className="ao-muted">Calls appear here when a creator books a time.</span><br/><button className="ao-btn" style={{marginTop:10}} onClick={()=>setTab("automation")}>Open booking settings</button></div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
+            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.<br/><span className="ao-muted">Calls appear here when a creator books a time.</span><br/><button className="ao-btn" style={{marginTop:10}} onClick={()=>setTab("automation")}>Booking settings</button></div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
           </div>
         </div>
 
