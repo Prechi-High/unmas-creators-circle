@@ -173,7 +173,7 @@ const css = String.raw`
  .overview-metrics .metric-compact{min-width:0;padding:16px;min-height:96px}
  .overview-two{gap:12px}
  .ao button:focus-visible,.ao input:focus-visible,.ao textarea:focus-visible,.ao select:focus-visible,.ao a:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:2px}
-}`;
+}@media(max-width:767px){.ao-head{box-shadow:none}.ao-head-in{min-height:64px}.ao-head small{display:none}.ao-head .ao-actions{margin-left:auto;gap:0}.ao-head .ao-actions>.ao-check-replies{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;font-size:0}.ao-check-desktop{display:none}.ao-check-mobile{display:block;font-size:20px;line-height:1}.ao-admin-nav,.ao-signout{display:none}.ao-brand span{color:var(--ao-accent)}}`;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
   const response = await fetch(OUTREACH_URL + "?action=" + encodeURIComponent(action), {
@@ -302,7 +302,7 @@ export default function AdminOutreach(){
   }
 
   return <div className="ao"><style>{css}</style>
-    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
+    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn ao-check-replies" type="button" aria-label="Check replies" onClick={poll} disabled={busy}><span className="ao-check-desktop">{busy?"Working…":"↻ Check replies"}</span><span className="ao-check-mobile" aria-hidden="true">↻</span></button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
       <nav className="ao-tabs" aria-label="Outreach navigation">
