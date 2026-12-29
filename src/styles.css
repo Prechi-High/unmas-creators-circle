@@ -647,3 +647,24 @@ img,svg,video,canvas{max-width:100%;height:auto}
  .msg-empty strong{font-size:15px;font-weight:600}
  .msg-empty span{font-size:13px}
 }
+@media(max-width:767px){
+ .ao-wrap-messages{padding-left:16px;padding-right:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .msg-thread{padding:16px 0 16px;gap:12px}
+ .msg-bubble{max-width:75%;font-size:15px}
+ .msg-quote-toggle{min-height:44px;padding:10px 0;margin-bottom:4px}
+ .msg-meta{font-size:12px}
+ .msg-composer{padding:12px 0 calc(16px + 76px + env(safe-area-inset-bottom))}
+ .msg-subject-label,.msg-body-label{font-size:12px}
+ .msg-compose-row textarea{font-size:15px}
+}
+@media(max-width:767px){
+ .ao-wrap-messages{padding-left:16px;padding-right:16px}
+ .msg-list-head{gap:12px}
+ .msg-view-head{gap:12px;padding:12px 0}
+ .msg-back{min-width:44px;min-height:44px;padding:10px 8px}
+ .msg-view-title strong{font-size:15px;font-weight:600;letter-spacing:0}
+ .msg-view-title span{font-size:12px}
+ .msg-conv{gap:12px}
+ .msg-thread{gap:12px}
+ .msg-send{width:44px;height:44px;min-width:44px;min-height:44px;right:6px;bottom:6px}
+}
