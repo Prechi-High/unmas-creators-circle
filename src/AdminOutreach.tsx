@@ -152,7 +152,28 @@ const css = String.raw`
  .msg-back{display:inline-block!important}
 }
 
-`;
+
+/* Mobile type, spacing, and touch-target foundation. */
+@media (max-width: 767px) {
+ .ao{min-width:0;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom);font-size:15px;line-height:22px}
+ .ao-head-in,.ao-wrap,.ao-wrap-messages{min-width:0;max-width:100%;padding-left:16px;padding-right:16px}
+ .ao-wrap{padding-top:16px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+ .ao-head-in{gap:12px}
+ .ao-brand{font-size:16px;line-height:20px;font-weight:600}
+ .ao-card,.ao-item,.overview-attention,.reply-item,.system-status{border-radius:16px;padding:16px}
+ .ao-card h2,.overview-section-head h2,.reply-page-head h2{font-size:18px;line-height:24px}
+ .ao-muted,.ao-field label,.ao-table th,.ao-table td,.ao-badge,.msg-preview,.msg-time,.msg-meta,.msg-view-title span,.msg-subject-label,.msg-body-label,.activity-meta time{font-size:13px;line-height:18px}
+ .ao-kicker{font-size:12px;line-height:16px;letter-spacing:.06em}
+ .ao-kicker,.ao-nav-label,.ao-admin-menu-title{font-size:12px;line-height:16px}
+ .ao-nav-label,.ao-admin-menu-title{letter-spacing:.06em}
+ .ao button,.ao-tab,.ao-btn,.msg-filter,.msg-back,.msg-quote-toggle{min-height:44px}
+ .ao button{touch-action:manipulation}
+ .ao-grid{gap:12px}
+ .overview-two,.overview-system,.attention-grid,.ao-two{min-width:0}
+ .overview-metrics .metric-compact{min-width:0;padding:16px;min-height:96px}
+ .overview-two{gap:12px}
+ .ao button:focus-visible,.ao input:focus-visible,.ao textarea:focus-visible,.ao select:focus-visible,.ao a:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:2px}
+}`;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
   const response = await fetch(OUTREACH_URL + "?action=" + encodeURIComponent(action), {
