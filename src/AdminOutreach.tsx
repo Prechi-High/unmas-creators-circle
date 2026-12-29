@@ -173,7 +173,7 @@ const css = String.raw`
  .overview-metrics .metric-compact{min-width:0;padding:16px;min-height:96px}
  .overview-two{gap:12px}
  .ao button:focus-visible,.ao input:focus-visible,.ao textarea:focus-visible,.ao select:focus-visible,.ao a:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:2px}
-}@media(max-width:767px){.ao-head{box-shadow:none}.ao-head-in{min-height:64px}.ao-head small{display:none}.ao-head .ao-actions{margin-left:auto;gap:0}.ao-head .ao-actions>.ao-check-replies{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;font-size:0}.ao-check-desktop{display:none}.ao-check-mobile{display:block;font-size:20px;line-height:1}.ao-admin-nav,.ao-signout{display:none}.ao-brand span{color:var(--ao-accent)}}`;
+}@media(max-width:767px){.ao-head{box-shadow:none}.ao-head-in{min-height:64px}.ao-head small{display:none}.ao-head .ao-actions{margin-left:auto;gap:0}.ao-head .ao-actions>.ao-check-replies{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;font-size:0}.ao-check-desktop{display:none}.ao-check-mobile{display:block;font-size:20px;line-height:1}.ao-admin-nav,.ao-signout{display:none}.ao-brand span{color:var(--ao-accent)}}@media(max-width:767px){.ao-wrap:not(.ao-wrap-messages){padding-bottom:calc(90px + env(safe-area-inset-bottom))}.ao-tabs{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;margin:0;padding:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex-wrap:nowrap;border:1px solid var(--ao-border);border-radius:999px;background:var(--ao-surface);box-shadow:0 4px 12px rgba(0,0,0,.06)}.ao-tabs .ao-nav-label,.ao-tabs .ao-nav-config{display:none!important}.ao-nav-work{display:contents}.ao-nav-work .ao-tab{display:none}.ao-nav-work .ao-tab:nth-of-type(1),.ao-nav-work .ao-tab:nth-of-type(2),.ao-nav-work .ao-tab:nth-of-type(3){display:flex}.ao-nav-work .ao-tab,.ao-more-tab{flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;padding:4px 2px;border:0;background:transparent;border-radius:999px;font-size:12px;line-height:16px;font-weight:700}.ao-nav-work .ao-tab::before{font-size:20px;line-height:20px}.ao-nav-work .ao-tab:nth-of-type(1)::before{content:"⌂"}.ao-nav-work .ao-tab:nth-of-type(2)::before{content:"✉"}.ao-nav-work .ao-tab:nth-of-type(3)::before{content:"✓"}.ao-nav-work .ao-tab.active,.ao-more-tab.active{color:var(--ao-accent);background:var(--ao-accent-soft)}.ao-more-tab{display:flex!important}.ao-more-tab::before{content:"⋯";font-size:20px;line-height:20px}.ao-more-tab>span{display:none}.ao-more-sheet-backdrop{position:fixed;inset:0;z-index:70;background:rgba(32,28,29,.22);display:flex;align-items:flex-end}.ao-more-sheet{width:100%;background:var(--ao-surface);border-radius:20px 20px 0 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 36px rgba(32,28,29,.12)}.ao-more-sheet-handle{width:36px;height:4px;border-radius:999px;background:var(--ao-border);margin:2px auto 8px}.ao-more-row{width:100%;height:56px;min-height:56px;border:0;border-bottom:1px solid var(--ao-border);background:transparent;display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:15px;line-height:22px;font-weight:600;text-align:left;color:var(--ao-text)}.ao-more-row:last-child{border-bottom:0}.ao-more-row.active{color:var(--ao-accent)}.ao-more-row.danger{color:var(--ao-danger)}.ao-more-row:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:-3px;border-radius:8px}}@media(min-width:768px){.ao-more-sheet-backdrop{display:none!important}}`;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
   const response = await fetch(OUTREACH_URL + "?action=" + encodeURIComponent(action), {
@@ -222,6 +222,11 @@ export default function AdminOutreach(){
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
   const [showMoreNav,setShowMoreNav]=useState(false);
   const [adminMenuOpen,setAdminMenuOpen]=useState(false);
+  const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
+  const moreButtonRef=useRef<HTMLButtonElement|null>(null);
+  const moreWasOpenRef=useRef(false);
+  useEffect(()=>{if(moreWasOpenRef.current&&!mobileMoreOpen)moreButtonRef.current?.focus();moreWasOpenRef.current=mobileMoreOpen},[mobileMoreOpen]);
+  useEffect(()=>{if(!mobileMoreOpen)return;const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setMobileMoreOpen(false)};document.addEventListener("keydown",onKey);return()=>document.removeEventListener("keydown",onKey)},[mobileMoreOpen]);
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
@@ -305,17 +310,24 @@ export default function AdminOutreach(){
     <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn ao-check-replies" type="button" aria-label="Check replies" onClick={poll} disabled={busy}><span className="ao-check-desktop">{busy?"Working…":"↻ Check replies"}</span><span className="ao-check-mobile" aria-hidden="true">↻</span></button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
-      <nav className="ao-tabs" aria-label="Outreach navigation">
+      <nav className="ao-tabs" aria-label="Outreach sections">
         <div className="ao-nav-group ao-nav-work">
           <span className="ao-nav-label">WORK</span>
-          {(["overview","messages","replies","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+          {(["overview","messages","replies","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} aria-current={tab===x?"page":undefined} onClick={()=>{setTab(x);setShowMoreNav(false);setMobileMoreOpen(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
         </div>
-        <button className={"ao-tab ao-more-tab "+(showMoreNav?"active":"")} onClick={()=>setShowMoreNav(v=>!v)} aria-expanded={showMoreNav}>More <span aria-hidden="true">⌄</span></button>
+        <button ref={moreButtonRef} className={"ao-tab ao-more-tab "+(mobileMoreOpen?"active":"")} type="button" aria-label="More outreach sections" aria-expanded={mobileMoreOpen} onClick={()=>setMobileMoreOpen(v=>!v)}>More <span aria-hidden="true">⌄</span></button>
         <div className={"ao-nav-group ao-nav-config "+(showMoreNav?"open":"")}>
           <span className="ao-nav-label">CONFIGURATION</span>
-          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} aria-current={tab===x?"page":undefined} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
         </div>
       </nav>
+      {mobileMoreOpen&&<div className="ao-more-sheet-backdrop" role="presentation" onMouseDown={e=>{if(e.currentTarget===e.target)setMobileMoreOpen(false)}}>
+        <section className="ao-more-sheet" role="dialog" aria-modal="true" aria-label="More outreach sections">
+          <div className="ao-more-sheet-handle" aria-hidden="true"/>
+          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button type="button" className={"ao-more-row "+(tab===x?"active":"")} aria-current={tab===x?"page":undefined} key={x} onClick={()=>{setTab(x);setMobileMoreOpen(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}<span aria-hidden="true">›</span></button>)}
+          <button type="button" className="ao-more-row danger" onClick={()=>{setMobileMoreOpen(false);setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out<span aria-hidden="true">›</span></button>
+        </section>
+      </div>}
 
       {tab==="overview"&&<section className="overview-page">
         <div className="ao-section overview-attention">
