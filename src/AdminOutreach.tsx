@@ -152,7 +152,28 @@ const css = String.raw`
  .msg-back{display:inline-block!important}
 }
 
-`;
+
+/* Mobile type, spacing, and touch-target foundation. */
+@media (max-width: 767px) {
+ .ao{min-width:0;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom);font-size:15px;line-height:22px}
+ .ao-head-in,.ao-wrap,.ao-wrap-messages{min-width:0;max-width:100%;padding-left:16px;padding-right:16px}
+ .ao-wrap{padding-top:16px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+ .ao-head-in{gap:12px}
+ .ao-brand{font-size:16px;line-height:20px;font-weight:600}
+ .ao-card,.ao-item,.overview-attention,.reply-item,.system-status{border-radius:16px;padding:16px}
+ .ao-card h2,.overview-section-head h2,.reply-page-head h2{font-size:18px;line-height:24px}
+ .ao-muted,.ao-field label,.ao-table th,.ao-table td,.ao-badge,.msg-preview,.msg-time,.msg-meta,.msg-view-title span,.msg-subject-label,.msg-body-label,.activity-meta time{font-size:13px;line-height:18px}
+ .ao-kicker{font-size:12px;line-height:16px;letter-spacing:.06em}
+ .ao-kicker,.ao-nav-label,.ao-admin-menu-title{font-size:12px;line-height:16px}
+ .ao-nav-label,.ao-admin-menu-title{letter-spacing:.06em}
+ .ao button,.ao-tab,.ao-btn,.msg-filter,.msg-back,.msg-quote-toggle{min-height:44px}
+ .ao button{touch-action:manipulation}
+ .ao-grid{gap:12px}
+ .overview-two,.overview-system,.attention-grid,.ao-two{min-width:0}
+ .overview-metrics .metric-compact{min-width:0;padding:16px;min-height:96px}
+ .overview-two{gap:12px}
+ .ao button:focus-visible,.ao input:focus-visible,.ao textarea:focus-visible,.ao select:focus-visible,.ao a:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:2px}
+}@media(max-width:767px){.ao-head{box-shadow:none}.ao-head-in{min-height:64px}.ao-head small{display:none}.ao-head .ao-actions{margin-left:auto;gap:0}.ao-head .ao-actions>.ao-check-replies{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;font-size:0}.ao-check-desktop{display:none}.ao-check-mobile{display:block;font-size:20px;line-height:1}.ao-admin-nav,.ao-signout{display:none}.ao-brand span{color:var(--ao-accent)}}@media(max-width:767px){.ao-wrap:not(.ao-wrap-messages){padding-bottom:calc(90px + env(safe-area-inset-bottom))}.ao-tabs{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;margin:0;padding:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex-wrap:nowrap;border:1px solid var(--ao-border);border-radius:999px;background:var(--ao-surface);box-shadow:0 4px 12px rgba(0,0,0,.06)}.ao-tabs .ao-nav-label,.ao-tabs .ao-nav-config{display:none!important}.ao-nav-work{display:contents}.ao-nav-work .ao-tab{display:none}.ao-nav-work .ao-tab:nth-of-type(1),.ao-nav-work .ao-tab:nth-of-type(2),.ao-nav-work .ao-tab:nth-of-type(3){display:flex}.ao-nav-work .ao-tab,.ao-more-tab{flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;padding:4px 2px;border:0;background:transparent;border-radius:999px;font-size:12px;line-height:16px;font-weight:700}.ao-nav-work .ao-tab::before{font-size:20px;line-height:20px}.ao-nav-work .ao-tab:nth-of-type(1)::before{content:"⌂"}.ao-nav-work .ao-tab:nth-of-type(2)::before{content:"✉"}.ao-nav-work .ao-tab:nth-of-type(3)::before{content:"✓"}.ao-nav-work .ao-tab.active,.ao-more-tab.active{color:var(--ao-accent);background:var(--ao-accent-soft)}.ao-more-tab{display:flex!important}.ao-more-tab::before{content:"⋯";font-size:20px;line-height:20px}.ao-more-tab>span{display:none}.ao-more-sheet-backdrop{position:fixed;inset:0;z-index:70;background:rgba(32,28,29,.22);display:flex;align-items:flex-end}.ao-more-sheet{width:100%;background:var(--ao-surface);border-radius:20px 20px 0 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 36px rgba(32,28,29,.12)}.ao-more-sheet-handle{width:36px;height:4px;border-radius:999px;background:var(--ao-border);margin:2px auto 8px}.ao-more-row{width:100%;height:56px;min-height:56px;border:0;border-bottom:1px solid var(--ao-border);background:transparent;display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:15px;line-height:22px;font-weight:600;text-align:left;color:var(--ao-text)}.ao-more-row:last-child{border-bottom:0}.ao-more-row.active{color:var(--ao-accent)}.ao-more-row.danger{color:var(--ao-danger)}.ao-more-row:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:-3px;border-radius:8px}}@media(min-width:768px){.ao-more-sheet-backdrop{display:none!important}}@media(max-width:767px){.activity-show-all{width:100%;margin-top:8px}.activity-direction{font-size:20px;line-height:20px;color:var(--ao-accent)}.activity-row .activity-direction[aria-label="Received"]{color:var(--ao-text-muted)}.activity-row .activity-unread{width:7px;height:7px}.system-status .ao-btn{width:100%}}@media(max-width:767px){.msg-bubble{max-width:75%;overflow-wrap:anywhere}.msg-composer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}.msg-subject-label,.msg-body-label{font-size:13px;line-height:18px}.msg-subject,.msg-compose-row textarea{font-size:15px;line-height:22px}.msg-send{width:44px;height:44px;min-width:44px;min-height:44px;right:6px;bottom:6px}.msg-compose-row textarea{padding-right:62px}.msg-back:focus-visible,.msg-quote-toggle:focus-visible,.msg-send:focus-visible,.msg-subject:focus-visible{outline:3px solid var(--ao-accent-soft);outline-offset:2px}}`;
 
 async function api(action:string, auth:{email:string;password:string}, extra:Record<string,unknown>={}) {
   const response = await fetch(OUTREACH_URL + "?action=" + encodeURIComponent(action), {
@@ -201,6 +222,11 @@ export default function AdminOutreach(){
   const [template,setTemplate]=useState<any>({name:"",tags:"",subject:"",body_text:"",is_active:true});
   const [showMoreNav,setShowMoreNav]=useState(false);
   const [adminMenuOpen,setAdminMenuOpen]=useState(false);
+  const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
+  const moreButtonRef=useRef<HTMLButtonElement|null>(null);
+  const moreWasOpenRef=useRef(false);
+  useEffect(()=>{if(moreWasOpenRef.current&&!mobileMoreOpen)moreButtonRef.current?.focus();moreWasOpenRef.current=mobileMoreOpen},[mobileMoreOpen]);
+  useEffect(()=>{if(!mobileMoreOpen)return;const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setMobileMoreOpen(false)};document.addEventListener("keydown",onKey);return()=>document.removeEventListener("keydown",onKey)},[mobileMoreOpen]);
 
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
@@ -281,35 +307,41 @@ export default function AdminOutreach(){
   }
 
   return <div className="ao"><style>{css}</style>
-    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn" onClick={poll} disabled={busy}>{busy?"Working…":"↻ Check replies"}</button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
+    <header className="ao-head"><div className="ao-head-in"><div><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn ao-check-replies" type="button" aria-label="Check replies" onClick={poll} disabled={busy}><span className="ao-check-desktop">{busy?"Working…":"↻ Check replies"}</span><span className="ao-check-mobile" aria-hidden="true">↻</span></button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
       {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
-      <nav className="ao-tabs" aria-label="Outreach navigation">
+      <nav className="ao-tabs" aria-label="Outreach sections">
         <div className="ao-nav-group ao-nav-work">
           <span className="ao-nav-label">WORK</span>
-          {(["overview","messages","replies","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+          {(["overview","messages","replies","creators","followups","analytics"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} aria-current={tab===x?"page":undefined} onClick={()=>{setTab(x);setShowMoreNav(false);setMobileMoreOpen(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
         </div>
-        <button className={"ao-tab ao-more-tab "+(showMoreNav?"active":"")} onClick={()=>setShowMoreNav(v=>!v)} aria-expanded={showMoreNav}>More <span aria-hidden="true">⌄</span></button>
+        <button ref={moreButtonRef} className={"ao-tab ao-more-tab "+(mobileMoreOpen?"active":"")} type="button" aria-label="More outreach sections" aria-expanded={mobileMoreOpen} onClick={()=>setMobileMoreOpen(v=>!v)}>More <span aria-hidden="true">⌄</span></button>
         <div className={"ao-nav-group ao-nav-config "+(showMoreNav?"open":"")}>
           <span className="ao-nav-label">CONFIGURATION</span>
-          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
+          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button key={x} className={"ao-tab " + (tab===x?"active":"")} aria-current={tab===x?"page":undefined} onClick={()=>{setTab(x);setShowMoreNav(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}</button>)}
         </div>
       </nav>
+      {mobileMoreOpen&&<div className="ao-more-sheet-backdrop" role="presentation" onMouseDown={e=>{if(e.currentTarget===e.target)setMobileMoreOpen(false)}}>
+        <section className="ao-more-sheet" role="dialog" aria-modal="true" aria-label="More outreach sections">
+          <div className="ao-more-sheet-handle" aria-hidden="true"/>
+          {(["templates","telegram","automation","settings"] as Tab[]).map(x=><button type="button" className={"ao-more-row "+(tab===x?"active":"")} aria-current={tab===x?"page":undefined} key={x} onClick={()=>{setTab(x);setMobileMoreOpen(false);clear()}}>{x[0].toUpperCase()+x.slice(1)}<span aria-hidden="true">›</span></button>)}
+          <button type="button" className="ao-more-row danger" onClick={()=>{setMobileMoreOpen(false);setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out<span aria-hidden="true">›</span></button>
+        </section>
+      </div>}
 
       {tab==="overview"&&<section className="overview-page">
         <div className="ao-section overview-attention">
-          <div className="ao-row overview-section-head"><div><h2>Needs your attention</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
+          <div className="ao-row overview-section-head"><div><h2>Needs attention</h2></div><button className="ao-btn" onClick={poll} disabled={busy}>↻ Refresh</button></div>
           <div className="attention-grid">
-            <button className="attention-item" onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>{(analytics?.pending_approvals??pending.length)===0?"All caught up":"replies awaiting approval"}</small></span><b>Review →</b></button>
-            <button className="attention-item" onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>{unread.size===0?"All caught up":"unread conversations"}</small></span><b>Open →</b></button>
-            <button className="attention-item" onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?"No calls scheduled":"upcoming booked calls"}</small></span><b>View →</b></button>
+            <button className="attention-item" aria-label={(()=>{const n=analytics?.pending_approvals??pending.length;return n===0?"0 replies awaiting approval":n+" "+(n===1?"reply":"replies")+" awaiting approval"})()} onClick={()=>setTab("replies")}><span className="attention-icon">!</span><span><strong>{analytics?.pending_approvals??pending.length}</strong><small>{(analytics?.pending_approvals??pending.length)===0?"All clear":String(analytics?.pending_approvals??pending.length)+" "+((analytics?.pending_approvals??pending.length)===1?"reply":"replies")+" awaiting approval"}</small></span><b aria-hidden="true">→</b></button>
+            <button className="attention-item" aria-label={unread.size===0?"0 unread conversations":unread.size+" "+(unread.size===1?"unread conversation":"unread conversations")} onClick={()=>setTab("messages")}><span className="attention-icon">●</span><span><strong>{unread.size}</strong><small>{unread.size===0?"No unread":String(unread.size)+" "+(unread.size===1?"unread conversation":"unread conversations")}</small></span><b aria-hidden="true">→</b></button>
+            <button className="attention-item" aria-label={String(bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length)+" upcoming calls"} onClick={()=>{setTab("overview");document.getElementById("booked-calls")?.scrollIntoView({behavior:"smooth"});}}><span className="attention-icon">◷</span><span><strong>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length}</strong><small>{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?"No upcoming calls":"upcoming calls"}</small></span><b aria-hidden="true">→</b></button>
           </div>
         </div>
-
         <div className="ao-section">
           <div className="overview-section-head"><div><h2>Outreach performance</h2></div></div>
           <div className="ao-grid overview-metrics">
-            {[["Inbound messages",analytics?.inbound??0,"Creator messages received"],["Outbound messages",analytics?.outbound??0,"Messages sent"],["Creators who replied",analytics?.replied_contacts??0,"Unique creators"],["Booked calls",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
+            {[["Inbound",analytics?.inbound??0,"Creator messages received"],["Outbound",analytics?.outbound??0,"Messages sent"],["Replied",analytics?.replied_contacts??0,"Unique creators"],["Booked",analytics?.booked_calls??0,"Confirmed calls"]].map(([a,b,c])=><div className="ao-card metric-compact" key={String(a)}><div className="ao-kicker">{a}</div><div className="ao-value">{String(b)}</div><div className="ao-muted">{c}</div></div>)}
           </div>
         </div>
 
@@ -321,19 +353,21 @@ export default function AdminOutreach(){
                 const person=m.contact?.full_name||m.from_email||m.to_email||"Creator";
                 const email=m.direction==="inbound"?(m.from_email||m.contact?.email||""):(m.to_email||m.contact?.email||"");
                 const latestKey=String(m.contact_id||email).toLowerCase();
+                const initials=person.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"U";
                 const relative=(()=>{const mins=Math.max(0,Math.floor((Date.now()-new Date(m.received_at).getTime())/60000));if(mins<1)return"just now";if(mins<60)return mins+"m ago";const hrs=Math.floor(mins/60);if(hrs<24)return hrs+"h ago";return Math.floor(hrs/24)+"d ago";})();
+                const inbound=m.direction==="inbound";
                 return <button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
-                  <span className="activity-avatar">{person.slice(0,1).toUpperCase()}</span>
-                  <span className="activity-main"><strong>{person}</strong><small className="activity-email">{email}</small><small>{m.direction==="outbound"?"Sent: ":""}{m.body_text||m.subject||"Message"}</small></span>
-                  <span className="activity-meta"><time>{relative}</time>{unread.has(latestKey)&&<span className="activity-unread" aria-label="Unread"></span>}{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
+                  <span className="activity-avatar">{initials}</span>
+                  <span className="activity-main"><strong>{person}</strong><small>{m.body_text||m.subject||"Message"}</small></span>
+                  <span className="activity-meta"><time>{relative}</time><span className="activity-direction" aria-label={inbound?"Received":"Sent"}>{inbound?"↙":"↗"}</span>{unread.has(latestKey)&&<span className="activity-unread" aria-label="Unread"></span>}</span>
                 </button>;
               })}
               {messages.filter(m=>!(/smtp connection test|test recipient/i.test([m.subject,m.from_email,m.to_email,m.contact?.full_name,m.body_text].filter(Boolean).join(" ")))).length===0&&<div className="ao-empty">No message activity yet.</div>}
-            </div>
-          </div>
+              {messages.length>5&&<button type="button" className="ao-btn activity-show-all" onClick={()=>setTab("messages")}>Show all</button>}
+            </div>          </div>
           <div className="ao-card" id="booked-calls">
             <div className="ao-row"><div><h2>Upcoming calls</h2></div></div>
-            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.<br/><span className="ao-muted">Calls appear here when a creator books a time.</span><br/><button className="ao-btn" style={{marginTop:10}} onClick={()=>setTab("automation")}>Open booking settings</button></div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
+            {bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).length===0?<div className="ao-empty">No upcoming calls yet.<br/><span className="ao-muted">Calls appear here when a creator books a time.</span><br/><button className="ao-btn" style={{marginTop:10}} onClick={()=>setTab("automation")}>Booking settings</button></div>:<div className="call-list">{bookings.filter(b=>b.status==="booked"&&new Date(b.starts_at).getTime()>=Date.now()).slice(0,6).map(b=><div className="call-row" key={b.id}><div><strong>{b.creator_name}</strong><small>{b.creator_email}</small></div><div><strong>{new Date(b.starts_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</strong><small>{new Date(b.starts_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})} · {b.duration_minutes} min</small></div></div>)}</div>}
           </div>
         </div>
 
@@ -616,7 +650,7 @@ function MessageCenter(props:{
      {selected?<><header className="msg-view-head"><button className="msg-back" onClick={()=>setSelectedConversation(null)} aria-label="Back to conversations">← Back</button><div className="msg-avatar">{initials(selected.name)}</div><div className="msg-view-title"><strong>{selected.name}</strong><span>{selected.email}</span>{(()=>{const inbound=[...selected.messages].reverse().find(m=>m.direction==="inbound");const outbound=[...selected.messages].reverse().find(m=>m.direction==="outbound");const awaiting=!!inbound&&(!outbound||new Date(inbound.received_at)>new Date(outbound.received_at));return <span className="msg-view-status">{awaiting?"Awaiting reply":outbound?"Answered":selected.latest.contact?.status||"No reply yet"}</span>})()}</div></header>
        <div className="msg-thread">
          {selected.messages.map(m=>{const parts=quoteParts(m.body_text||"");const expanded=expandedQuotes.has(m.id);return <div className={"msg-bubble-row "+(m.direction==="outbound"?"outbound":"inbound")} key={m.id}><div className="msg-bubble">{parts.quoted&&<button type="button" className="msg-quote-toggle" aria-expanded={expanded} onClick={()=>{const n=new Set(expandedQuotes);expanded?n.delete(m.id):n.add(m.id);setExpandedQuotes(n)}}>{expanded?"Hide earlier messages":"Show earlier messages"}</button>}{expanded&&<div style={{opacity:.6,marginBottom:8,fontSize:12,whiteSpace:"pre-wrap"}}>{parts.quoted}</div>}<div>{parts.visible||(!parts.quoted?m.body_text:"[Quoted message]")}</div><div className="msg-meta"><span>{formatMessageTimestamp(m.received_at)}</span>{statusLabel(m)&&<span>{statusLabel(m)}</span>}</div></div></div>})}<div ref={messageEndRef}/></div>
-       <div className="msg-composer"><div style={{display:"flex",justifyContent:"flex-end",marginBottom:8}}><button type="button" className="ao-btn" onClick={suggestReply} disabled={busy||aiGenerating||!selected.messages.some(m=>m.direction==="inbound")}>{aiGenerating?"Generating…":"✦ Suggest with AI"}</button></div><div className="msg-subject-row"><span className="msg-subject-label">Subject</span><input className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><div className="msg-body-label">Message</div><div className="msg-compose-shell"><div className="msg-compose-row"><textarea value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(draftBody.trim())send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button type="button" className="msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.7 3.3a1 1 0 0 0-1.02-.24L3.15 9.1a1 1 0 0 0 .04 1.9l7.03 2.34 2.34 7.03a1 1 0 0 0 1.9.04l6.04-17.53a1 1 0 0 0-.8-1.58ZM11.3 12.7 5.2 10.67l12.36-4.26L11.3 12.7Zm1.42 5.13-1.36-4.08 6.17-6.17-4.81 10.25Z" fill="currentColor"/></svg></button></div></div></div>
+       <div className="msg-composer"><div style={{display:"flex",justifyContent:"flex-end",marginBottom:8}}><button type="button" className="ao-btn" onClick={suggestReply} disabled={busy||aiGenerating||!selected.messages.some(m=>m.direction==="inbound")}>{aiGenerating?"Generating…":"✦ Suggest with AI"}</button></div><div className="msg-subject-row"><label className="msg-subject-label" htmlFor="msg-subject">Subject</label><input id="msg-subject" className="msg-subject" value={draftSubject} onChange={e=>setDraftSubject(e.target.value)} aria-label="Email subject"/></div><label className="msg-body-label" htmlFor="msg-body">Message</label><div className="msg-compose-shell"><div className="msg-compose-row"><textarea id="msg-body" value={draftBody} onChange={e=>setDraftBody(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(draftBody.trim())send();}}} placeholder="Write a reply…" aria-label="Write a reply"/><button type="button" className="msg-send" disabled={busy||!draftBody.trim()} onClick={send} aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.7 3.3a1 1 0 0 0-1.02-.24L3.15 9.1a1 1 0 0 0 .04 1.9l7.03 2.34 2.34 7.03a1 1 0 0 0 1.9.04l6.04-17.53a1 1 0 0 0-.8-1.58ZM11.3 12.7 5.2 10.67l12.36-4.26L11.3 12.7Zm1.42 5.13-1.36-4.08 6.17-6.17-4.81 10.25Z" fill="currentColor"/></svg></button></div></div></div>
      </>:<div className="msg-empty"><strong>Select a conversation</strong><span>Choose a creator from the list to view the thread.</span></div>}
    </section>
  </section>;
