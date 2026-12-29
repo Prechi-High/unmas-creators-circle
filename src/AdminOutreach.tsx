@@ -525,7 +525,7 @@ export default function AdminOutreach(){
         </div>
       </section>}
 
-      {tab==="telegram"&&<section className="ao-two">
+      {tab==="telegram"&&<section className="ao-two ao-telegram-page">
         <div className="ao-card"><div className="ao-kicker">ALLOWED TELEGRAM ACCOUNTS</div><h2>Private access list</h2><p className="ao-muted">Only enabled Telegram user IDs can receive anything from this bot. Unknown users, including unknown <code>/start</code>, receive no response. Group chats are rejected.</p>
           <div className="ao-form"><div className="ao-two"><div className="ao-field"><label>Telegram user ID</label><input value={newAccount.telegram_user_id} onChange={e=>setNewAccount({...newAccount,telegram_user_id:e.target.value})} placeholder="Numeric user ID" /></div><div className="ao-field"><label>Name (optional)</label><input value={newAccount.display_name} onChange={e=>setNewAccount({...newAccount,display_name:e.target.value})} placeholder="Peter" /></div></div><button className="ao-btn primary" onClick={addAccount} disabled={busy}>+ Add account</button></div>
           <div className="ao-section">{accounts.length===0?<div className="ao-empty">No allowed Telegram accounts.</div>:accounts.map(a=><div className="ao-item" key={a.id}><div className="ao-row"><div><strong>{a.display_name||"Allowed account"}</strong><div className="ao-muted">{a.telegram_user_id}</div></div><span className="ao-badge">{a.enabled?"enabled":"disabled"}</span></div><div className="ao-actions" style={{marginTop:10}}><button className="ao-btn" onClick={()=>toggleAccount(a)}>{a.enabled?"Disable":"Enable"}</button><button className="ao-btn danger" onClick={()=>removeAccount(a)}>Remove</button></div></div>)}</div>
