@@ -358,7 +358,7 @@ export default function AdminOutreach(){
     const a=await api("outreach_analytics",auth);setAnalytics(a);
   }
 
-  const moreActive=tab==="templates"||tab==="telegram"||tab==="automation"||tab==="settings";
+  const moreActive=tab==="templates"||tab==="automation"||tab==="settings";
 
   if(!signedIn){
     return <div className="ao"><style>{css}</style><div className="ao-login"><div className="ao-card">
@@ -429,10 +429,6 @@ export default function AdminOutreach(){
           </div>
         </div>
 
-        <div className="ao-section overview-system">
-          <div className="system-status"><span className="status-dot">●</span><div><strong>Telegram</strong><small>{accounts.filter(a=>a.enabled).length} allowed account{accounts.filter(a=>a.enabled).length===1?"":"s"} · {bot?"Connected as @"+(bot.username||bot.first_name):"Not connected"}</small></div><button className="ao-btn" onClick={()=>setTab("telegram")}>Manage</button></div>
-          <div className="system-status"><span className={settings.telegram_auto_approve?"status-dot warning":"status-dot neutral"}>●</span><div><strong>Reply approval</strong><small><span className={"approval-mode "+(settings.telegram_auto_approve?"approval-auto":"approval-manual")}>{settings.telegram_auto_approve?"AUTOMATIC":"MANUAL"}</span> {settings.telegram_auto_approve?"AI replies can send automatically":"Every AI reply waits for approval"}</small></div><button className="ao-btn" onClick={()=>setTab("automation")}>Configure</button></div>
-        </div>
       </section>}
 
       {tab==="messages"&&<MessageCenter
@@ -525,7 +521,7 @@ export default function AdminOutreach(){
         </div>
       </section>}
 
-      {tab==="telegram"&&<section className="ao-two">
+      {tab==="telegram"&&<section className="ao-two ao-telegram-page">
         <div className="ao-card"><div className="ao-kicker">ALLOWED TELEGRAM ACCOUNTS</div><h2>Private access list</h2><p className="ao-muted">Only enabled Telegram user IDs can receive anything from this bot. Unknown users, including unknown <code>/start</code>, receive no response. Group chats are rejected.</p>
           <div className="ao-form"><div className="ao-two"><div className="ao-field"><label>Telegram user ID</label><input value={newAccount.telegram_user_id} onChange={e=>setNewAccount({...newAccount,telegram_user_id:e.target.value})} placeholder="Numeric user ID" /></div><div className="ao-field"><label>Name (optional)</label><input value={newAccount.display_name} onChange={e=>setNewAccount({...newAccount,display_name:e.target.value})} placeholder="Peter" /></div></div><button className="ao-btn primary" onClick={addAccount} disabled={busy}>+ Add account</button></div>
           <div className="ao-section">{accounts.length===0?<div className="ao-empty">No allowed Telegram accounts.</div>:accounts.map(a=><div className="ao-item" key={a.id}><div className="ao-row"><div><strong>{a.display_name||"Allowed account"}</strong><div className="ao-muted">{a.telegram_user_id}</div></div><span className="ao-badge">{a.enabled?"enabled":"disabled"}</span></div><div className="ao-actions" style={{marginTop:10}}><button className="ao-btn" onClick={()=>toggleAccount(a)}>{a.enabled?"Disable":"Enable"}</button><button className="ao-btn danger" onClick={()=>removeAccount(a)}>Remove</button></div></div>)}</div>
@@ -584,6 +580,7 @@ export default function AdminOutreach(){
         ["overview","Overview","M0 3h8v8H0zM10 3h4v8h-4zM0 13h4v8H0zM6 13h8v8H6z"],
         ["messages","Messages","M3 4h18v13H7l-4 4V4z"],
         ["replies","Replies","M20 6 9 17l-5-5"],
+        ["telegram","Telegram","M21 3 10 14M21 3l-4 18-4-7-7-4z"],
         ["more","More","M5 12h.01M12 12h.01M19 12h.01"]
       ].map(([section,label,path])=>{
         const active=section==="more"?moreActive:tab===section;
@@ -602,9 +599,9 @@ export default function AdminOutreach(){
         <div className="ao-more-handle" aria-hidden="true"></div>
         <div className="ao-more-head"><h2 id="ao-more-title">More</h2><button type="button" className="ao-more-close" aria-label="Close menu" onClick={()=>setShowMoreNav(false)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button></div>
         <div className="ao-more-rows">
-          {(["templates","telegram","automation","settings"] as Tab[]).map((section,index)=>{
-            const labels:{[key:string]:string}={templates:"Templates",telegram:"Telegram",automation:"Automation",settings:"Settings"};
-            const icons:{[key:string]:string}={templates:"M4 5h16v14H4zM8 9h8M8 13h5",telegram:"M21 3 10 14M21 3l-4 18-4-7-7-4z",automation:"M12 8v4l3 2M12 3a9 9 0 1 0 9 9",settings:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12H2M22 12h-2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 4V2M12 22v-2"};
+          {(["templates","automation","settings"] as Tab[]).map((section,index)=>{
+            const labels:{[key:string]:string}={templates:"Templates",automation:"Automation",settings:"Settings"};
+            const icons:{[key:string]:string}={templates:"M4 5h16v14H4zM8 9h8M8 13h5",automation:"M12 8v4l3 2M12 3a9 9 0 1 0 9 9",settings:"M12 8a4 4 0 1 0 0 8 0 0 0 0-8zM4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12H2M22 12h-2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 4V2M12 22v-2"};
             return <button key={section} ref={index===0?moreFirstRowRef:undefined} className={"ao-more-row "+(tab===section?"active":"")} type="button" onClick={()=>{setTab(section);setShowMoreNav(false);clear()}} aria-current={tab===section?"page":undefined}>
               <span className="ao-more-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[section]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>{labels[section]}</span><span className="ao-more-chevron" aria-hidden="true">›</span>
             </button>;
