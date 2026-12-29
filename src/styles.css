@@ -611,3 +611,13 @@ img,svg,video,canvas{max-width:100%;height:auto}
   .ao-telegram-page .ao-switch>span{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
   .ao-telegram-page .ao-switch>input{flex:0 0 18px;margin-top:2px}
 }
+
+@media(max-width:767px){
+ .ao-head-messages .ao-brand{white-space:nowrap;letter-spacing:0}
+ .ao-head-messages .ao-brand-block{min-width:0}
+ .ao-head-messages .ao-head-in{padding-left:16px;padding-right:16px}
+ .ao-alert,.ao-ok{margin:0 0 12px}
+ .ao-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+ .ao-alert-dismiss{width:44px;height:44px;min-width:44px;border:0;background:transparent;color:inherit;border-radius:10px;font-size:24px;cursor:pointer;display:grid;place-items:center}
+ .ao-alert-dismiss:focus-visible{outline:2px solid #750018;outline-offset:2px}
+}

@@ -295,6 +295,11 @@ export default function AdminOutreach(){
   function fail(e:unknown){setError(e instanceof Error?e.message:"Something went wrong.");setNotice("");}
   function ok(s:string){setNotice(s);setError("");}
   function clear(){setError("");setNotice("");}
+  useEffect(()=>{
+    if(!notice)return;
+    const id=window.setTimeout(()=>setNotice(""),3000);
+    return ()=>window.clearTimeout(id);
+  },[notice]);
 
   async function loadAll(){
     setBusy(true);clear();
@@ -373,9 +378,9 @@ export default function AdminOutreach(){
   }
 
   return <div className="ao"><style>{css}</style>
-    <header className="ao-head"><div className="ao-head-in"><div className="ao-brand-block"><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div><small>AI-assisted creator outreach control center</small></div><div className="ao-actions"><button className="ao-btn ao-check-replies" onClick={poll} disabled={busy} aria-label="Check replies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.35 5.65M20 4v7h-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{busy?"Working…":"Check replies"}</span></button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
+    <header className={"ao-head "+(tab==="messages"?"ao-head-messages":"")}><div className="ao-head-in"><div className="ao-brand-block"><div className="ao-brand">UNMASK <span>CREATOR OUTREACH</span></div>{tab!=="messages"&&<small>AI-assisted creator outreach control center</small>}</div><div className="ao-actions"><button className="ao-btn ao-check-replies" onClick={poll} disabled={busy} aria-label="Check replies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.35 5.65M20 4v7h-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{busy?"Working…":"Check replies"}</span></button><div className="ao-admin-nav"><button className="ao-hamburger" type="button" aria-label="Open admin menu" aria-expanded={adminMenuOpen} onClick={()=>setAdminMenuOpen(v=>!v)}><span></span><span></span><span></span></button>{adminMenuOpen&&<div className="ao-admin-menu"><div className="ao-admin-menu-title">UNMASK ADMIN</div><a href="/admin" className="ao-admin-menu-item">Overview</a><span className="ao-admin-menu-item active">Creator Outreach</span></div>}</div><button className="ao-btn ao-signout" onClick={()=>{setSignedIn(false);setAuth(v=>({...v,password:""}))}}>Sign out</button></div></div></header>
     <main className={"ao-wrap "+(tab==="messages"?"ao-wrap-messages":"")}>
-      {error&&<div className="ao-alert">{error}</div>}{notice&&<div className="ao-ok">{notice}</div>}
+      {error&&<div className="ao-alert" role="alert"><span>{error}</span><button type="button" className="ao-alert-dismiss" aria-label="Dismiss error" onClick={()=>setError("")}>×</button></div>}{notice&&<div className="ao-ok" role="status">{notice}</div>}
       <nav className="ao-tabs" aria-label="Outreach navigation">
         <div className="ao-nav-group ao-nav-work">
           <span className="ao-nav-label">WORK</span>
