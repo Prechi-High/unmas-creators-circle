@@ -172,6 +172,9 @@ const css = String.raw`
  .ao-wrap { padding-top: 16px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
  .ao-head-in { gap: 12px; }
  .ao-brand { font-size: 16px; line-height: 20px; }
+ .ao-nav-label, .ao-admin-menu-title, .attention-item b, .ao-kicker,
+ .ao-badge, .approval-mode, .activity-meta em, .call-row small,
+ .reply-person small { font-size: 12px; line-height: 18px; }
  .ao-head small { display: block; max-width: 28ch; font-size: 13px; line-height: 18px; }
  .ao-card, .ao-item, .overview-attention, .reply-item, .system-status {
    border-radius: var(--radius-card);
