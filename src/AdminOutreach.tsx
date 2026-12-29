@@ -164,6 +164,17 @@ const css = String.raw`
  .ao-admin-nav,.ao-signout{display:none}
  .ao-head{box-shadow:none}
 }
+@media(max-width:767px){
+ .ao-mobile-bottom-nav{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));height:64px;padding:6px;display:flex;align-items:stretch;z-index:25;background:#fff;border:1px solid #e7e0df;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+ .ao-mobile-nav-item{flex:1;min-width:0;min-height:44px;height:100%;padding:4px 2px;border:0;background:transparent;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#625b5b;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ao-mobile-nav-item svg{width:20px;height:20px;flex:0 0 20px}
+ .ao-mobile-nav-item span{font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;letter-spacing:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .ao-mobile-nav-item.active{color:#750018;background:#f3e6e8}
+ .ao-mobile-nav-item:focus-visible{outline:2px solid #750018;outline-offset:2px}
+ .ao-wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .ao-wrap-messages{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+@media(min-width:768px){.ao-mobile-bottom-nav{display:none}}
 
 `;
 
@@ -323,6 +334,8 @@ export default function AdminOutreach(){
     const p=await api("list_pending_replies",auth);setPending(p.replies||[]);
     const a=await api("outreach_analytics",auth);setAnalytics(a);
   }
+
+  const moreActive=tab==="templates"||tab==="telegram"||tab==="automation"||tab==="settings";
 
   if(!signedIn){
     return <div className="ao"><style>{css}</style><div className="ao-login"><div className="ao-card">
@@ -543,6 +556,24 @@ export default function AdminOutreach(){
         <div className="ao-card"><div className="ao-kicker">WORKFLOW</div><h2>How replies move</h2><ol className="ao-muted" style={{lineHeight:1.8,paddingLeft:22}}><li>Inbox reply is imported.</li><li>Gemini or OpenRouter classifies it, with automatic failover.</li><li>AI insight explains what the creator wants.</li><li>A tagged reply template is selected.</li><li>Default: Telegram sends the message and suggested reply for approval.</li><li>Approve to send, or enable auto-approval when ready.</li></ol></div>
       </section>}
     </main>
+    <nav className="ao-mobile-bottom-nav" aria-label="Outreach sections">
+      {[
+        ["overview","Overview","M0 3h8v8H0zM10 3h4v8h-4zM0 13h4v8H0zM6 13h8v8H6z"],
+        ["messages","Messages","M3 4h18v13H7l-4 4V4z"],
+        ["replies","Replies","M20 6 9 17l-5-5"],
+        ["more","More","M5 12h.01M12 12h.01M19 12h.01"]
+      ].map(([section,label,path])=>{
+        const active=section==="more"?moreActive:tab===section;
+        if(section==="more"){
+          return <button key={section} ref={moreButtonRef} className={"ao-mobile-nav-item "+(active?"active":"")} type="button" onClick={()=>setShowMoreNav(true)} aria-expanded={showMoreNav} aria-current={active?"page":undefined} aria-label="More">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{label}</span>
+          </button>;
+        }
+        return <button key={section} className={"ao-mobile-nav-item "+(active?"active":"")} type="button" onClick={()=>{setTab(section as Tab);setShowMoreNav(false);clear()}} aria-current={active?"page":undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{label}</span>
+        </button>;
+      })}
+    </nav>
   </div>;
 function ReplyQueueItem({p,busy,setTab,act,setPending,setMessages}:{p:Pending;busy:boolean;setTab:(t:Tab)=>void;act:(action:string,extra?:Record<string,unknown>,message?:string)=>Promise<any>;setPending:React.Dispatch<React.SetStateAction<Pending[]>>;setMessages:React.Dispatch<React.SetStateAction<Message[]>>}){
   const [editing,setEditing]=useState(false);
