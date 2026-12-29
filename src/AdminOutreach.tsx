@@ -584,6 +584,7 @@ export default function AdminOutreach(){
         ["overview","Overview","M0 3h8v8H0zM10 3h4v8h-4zM0 13h4v8H0zM6 13h8v8H6z"],
         ["messages","Messages","M3 4h18v13H7l-4 4V4z"],
         ["replies","Replies","M20 6 9 17l-5-5"],
+        ["telegram","Telegram","M21 3 10 14M21 3l-4 18-4-7-7-4z"],
         ["more","More","M5 12h.01M12 12h.01M19 12h.01"]
       ].map(([section,label,path])=>{
         const active=section==="more"?moreActive:tab===section;
@@ -602,9 +603,9 @@ export default function AdminOutreach(){
         <div className="ao-more-handle" aria-hidden="true"></div>
         <div className="ao-more-head"><h2 id="ao-more-title">More</h2><button type="button" className="ao-more-close" aria-label="Close menu" onClick={()=>setShowMoreNav(false)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button></div>
         <div className="ao-more-rows">
-          {(["templates","telegram","automation","settings"] as Tab[]).map((section,index)=>{
-            const labels:{[key:string]:string}={templates:"Templates",telegram:"Telegram",automation:"Automation",settings:"Settings"};
-            const icons:{[key:string]:string}={templates:"M4 5h16v14H4zM8 9h8M8 13h5",telegram:"M21 3 10 14M21 3l-4 18-4-7-7-4z",automation:"M12 8v4l3 2M12 3a9 9 0 1 0 9 9",settings:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12H2M22 12h-2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 4V2M12 22v-2"};
+          {(["templates","automation","settings"] as Tab[]).map((section,index)=>{
+            const labels:{[key:string]:string}={templates:"Templates",automation:"Automation",settings:"Settings"};
+            const icons:{[key:string]:string}={templates:"M4 5h16v14H4zM8 9h8M8 13h5",automation:"M12 8v4l3 2M12 3a9 9 0 1 0 9 9",settings:"M12 8a4 4 0 1 0 0 8 0 0 0 0-8zM4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12H2M22 12h-2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 4V2M12 22v-2"};
             return <button key={section} ref={index===0?moreFirstRowRef:undefined} className={"ao-more-row "+(tab===section?"active":"")} type="button" onClick={()=>{setTab(section);setShowMoreNav(false);clear()}} aria-current={tab===section?"page":undefined}>
               <span className="ao-more-row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[section]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>{labels[section]}</span><span className="ao-more-chevron" aria-hidden="true">›</span>
             </button>;
