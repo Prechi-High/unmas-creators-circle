@@ -433,11 +433,11 @@ export default function AdminOutreach(){
                 const person=m.contact?.full_name||m.from_email||m.to_email||"Creator";
                 const email=m.direction==="inbound"?(m.from_email||m.contact?.email||""):(m.to_email||m.contact?.email||"");
                 const latestKey=String(m.contact_id||email).toLowerCase();
-                const relative=(()=>{const mins=Math.max(0,Math.floor((Date.now()-new Date(m.received_at).getTime())/60000));if(mins<1)return"just now";if(mins<60)return mins+"m ago";const hrs=Math.floor(mins/60);if(hrs<24)return hrs+"h ago";return Math.floor(hrs/24)+"d ago";})();
+                const relative=formatMessageTimestamp(m.received_at);
                 return <button className="activity-row" key={m.id} onClick={()=>setTab("messages")}>
-                  <span className="activity-avatar">{person.slice(0,1).toUpperCase()}</span>
+                  <span className="activity-avatar">{creatorInitials(person)}</span>
                   <span className="activity-main"><strong>{person}</strong><small className="activity-email">{email}</small><small>{m.direction==="outbound"?"Sent: ":""}{m.body_text||m.subject||"Message"}</small></span>
-                  <span className="activity-meta"><time>{relative}</time>{unread.has(latestKey)&&<span className="activity-unread" aria-label="Unread"></span>}{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
+                  <span className="activity-meta"><time>{relative}</time>{unread.has(latestKey)&&m.direction==="inbound"&&<span className="activity-unread" aria-label="Unread"></span>}{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
                 </button>;
               })}
               {messages.filter(m=>!isTestMessage(m))).length===0&&<div className="ao-empty">No message activity yet.</div>}
@@ -748,11 +748,11 @@ function MessageCenter(props:{
      </div>
      <div className="msg-list-scroll">
        {conversations.map(c=><button className={"msg-conv "+(selectedConversation===c.key?"selected":"")} key={c.key} onClick={()=>select(c)} aria-current={selectedConversation===c.key?"true":undefined}>
-         <div className="msg-avatar">{initials(c.name)}</div>
-         <div className="msg-conv-main"><div className="msg-conv-top"><span className="msg-name">{c.name}</span><span className="msg-time">{formatMessageTimestamp(c.latest.received_at)}</span></div><div className="msg-preview">{c.latest.direction==="outbound"?"You: ":""}{c.latest.body_text||c.latest.subject||"No message"}</div></div>
-         {unread.has(c.key)&&<span className="msg-unread" aria-label="Unread"/>}
+         <div className="msg-avatar">{creatorInitials(c.name)}</div>
+         <div className="msg-conv-main"><div className="msg-conv-top"><span className="msg-name">{c.name}</span><span className="msg-time">{formatMessageTimestamp(c.latest.received_at)}</span></div><div className="msg-preview">{messagePreview(c.latest)}</div></div>
+         {unread.has(c.key)&&c.latest.direction==="inbound"&&<span className="msg-unread" aria-label="Unread"/>}
        </button>)}
-       {conversations.length===0&&<div className="msg-empty" style={{padding:30}}>No conversations found.</div>}
+       {conversations.length===0&&<div className="msg-empty" style={{padding:30}}>{messageView==="unread"?<><strong>No unread conversations.</strong></>:<><strong>No conversations yet</strong><span>Replies from creators will appear here.</span></>}</div>}
      </div>
    </aside>
    <section className="msg-view">
