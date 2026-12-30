@@ -441,7 +441,7 @@ export default function AdminOutreach(){
           <div className="ao-card">
             <div className="ao-row"><div><h2>Recent activity</h2></div><button className="ao-btn" onClick={()=>setTab("messages")}>Open inbox</button></div>
             <div className="activity-list">
-              {messages.filter(m=>!isTestMessage(m))).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,5).map(m=>{
+              {messages.filter(m=>!isTestMessage(m)).slice().sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime()).slice(0,5).map(m=>{
                 const person=m.contact?.full_name||m.from_email||m.to_email||"Creator";
                 const email=m.direction==="inbound"?(m.from_email||m.contact?.email||""):(m.to_email||m.contact?.email||"");
                 const latestKey=String(m.contact_id||email).toLowerCase();
