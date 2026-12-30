@@ -452,7 +452,7 @@ export default function AdminOutreach(){
                   <span className="activity-meta"><time>{relative}</time>{unread.has(latestKey)&&m.direction==="inbound"&&<span className="activity-unread" aria-label="Unread"></span>}{m.ai_label&&m.direction==="inbound"&&<em>{m.ai_label.replaceAll("_"," ")}</em>}</span>
                 </button>;
               })}
-              {messages.filter(m=>!isTestMessage(m))).length===0&&<div className="ao-empty">No message activity yet.</div>}
+              {messages.filter(m=>!isTestMessage(m)).length===0&&<div className="ao-empty">No message activity yet.</div>}
             </div>
           </div>
           <div className="ao-card" id="booked-calls">
